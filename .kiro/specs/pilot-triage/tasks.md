@@ -93,15 +93,15 @@ Build Pilot Morgue as a static, single-page web application with a pure triage e
   - Confirm `npm test` passes
   - _Requirements: REQ-022, REQ-027, REQ-028_
 
-- [ ] 5. Build the page shell and base styles
-  - [ ] 5.1 Write `index.html`
+- [x] 5. Build the page shell and base styles
+  - [x] 5.1 Write `index.html`
     - `<!DOCTYPE html>`, `<meta name="viewport" content="width=device-width, initial-scale=1">`, `<link>` to `css/styles.css`, `<script type="module" src="js/ui.js"></script>`
     - Semantic structure: `<header>` with app title; `<div id="yard-toolbar">` with four buttons: "Admit a pilot", "Load samples", "Clear the yard", "Show the brief"; `<main id="graveyard">`; `<footer>` with exact text `"Pilot Morgue is an open-source demo by deepmoat.ai, an AI decision intelligence firm. Built for Kiroween 2026."`
     - Hidden `<table id="print-brief">` with columns: Pilot, Verdict, Pulse, Human review, Next step; plus a print date row, disclaimer row, and footer row
     - Visible disclaimer in the main view stating verdicts are starting points for a human decision, not conclusions
     - Zero references to external origins (no CDN, no web fonts, no analytics)
     - _Requirements: REQ-021, REQ-023, REQ-027, REQ-030_
-  - [ ] 5.2 Write base styles in `css/styles.css`
+  - [x] 5.2 Write base styles in `css/styles.css`
     - Dark desaturated background evoking a moonlit graveyard; legible typography at small sizes; system serif for carved names, system sans for all other text
     - Six verdict CSS custom properties: `--color-bury: #c9c4b8`, `--color-exorcise: #ff5c5c`, `--color-embalm: #6fb7ff`, `--color-seance: #c38bff`, `--color-resurrect: #ffb84d`, `--color-unleash: #5dff9b`
     - `.verdict-{name}` classes using `--verdict-color`; tombstone border and tinted background
