@@ -166,14 +166,14 @@ Build Pilot Morgue as a static, single-page web application with a pure triage e
   - Confirm `npm test` passes
   - _Requirements: REQ-014, REQ-015, REQ-016, REQ-021, REQ-022, REQ-025, REQ-028, REQ-029_
 
-- [ ] 8. Build the one-page print brief
-  - [ ] 8.1 Implement `#print-brief` table rendering in `js/ui.js`
+- [x] 8. Build the one-page print brief
+  - [x] 8.1 Implement `#print-brief` table rendering in `js/ui.js`
     - Populate `<table id="print-brief">` with one row per `StoredPilot`: columns Pilot, Verdict (spooky name and plain meaning), Pulse, Human review, Next step
     - For sample rows append `" (Sample)"` to the name cell via `textContent`
     - Add a date row showing the current date, the disclaimer sentence, and the footer sentence
     - Re-render the table whenever the pilot list changes (add, clear, load samples)
     - _Requirements: REQ-023_
-  - [ ] 8.2 Add `@media print` styles to `css/styles.css`
+  - [x] 8.2 Add `@media print` styles to `css/styles.css`
     - `#print-brief { display: none; }` in screen styles
     - Under `@media print`: hide `#graveyard`, `#yard-toolbar`, `header nav`, all `dialog` elements, interactive controls, and decorative elements; show `#print-brief` as `display: table; width: 100%; font-size: 10pt;`
     - Print-safe typography and layout so the table fits on one page at standard paper size for up to 12 pilots

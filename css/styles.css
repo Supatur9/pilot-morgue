@@ -1099,6 +1099,71 @@ footer a:focus-visible {
   font-size: 0.85rem;
   color: var(--text-muted);
   margin-bottom: 0.5rem;
+  overflow: hidden; /* parent; child wrapper handles scroll */
+}
+
+.brief-date {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-bottom: 0.75rem;
+}
+
+/* Scroll wrapper so the table never causes the dialog to grow wider than
+   the viewport on a narrow phone screen. */
+.brief-table-wrapper {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin-bottom: 0.75rem;
+}
+
+.brief-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+  min-width: 480px; /* readable minimum; wrapper scrolls below this */
+}
+
+.brief-table caption {
+  caption-side: top;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-align: left;
+  padding-bottom: 0.35rem;
+}
+
+.brief-table th,
+.brief-table td {
+  padding: 0.3rem 0.5rem;
+  text-align: left;
+  vertical-align: top;
+  border: 1px solid var(--stone-edge);
+  color: var(--text-primary);
+}
+
+.brief-table thead th {
+  background: var(--stone-bg);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Next-step column is widest */
+.brief-col-nextstep {
+  width: 35%;
+}
+
+/* Verdict spans in the brief table use their verdict color */
+.brief-table .verdict-bury      { color: var(--bury); }
+.brief-table .verdict-exorcise  { color: var(--exorcise); }
+.brief-table .verdict-embalm    { color: var(--embalm); }
+.brief-table .verdict-seance    { color: var(--seance); }
+.brief-table .verdict-resurrect { color: var(--resurrect); }
+.brief-table .verdict-unleash   { color: var(--unleash); }
+
+.brief-note {
+  font-size: 0.75rem;
+  color: var(--text-dim);
+  margin-top: 0.5rem;
 }
 
 /* ----------------------------------------------------------
@@ -1107,26 +1172,6 @@ footer a:focus-visible {
 
 #print-brief {
   display: none;
-}
-
-#print-brief table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 10pt;
-}
-
-#print-brief th,
-#print-brief td {
-  border: 1px solid #aaa;
-  padding: 4pt 6pt;
-  text-align: left;
-  vertical-align: top;
-  page-break-inside: avoid;
-}
-
-#print-brief th {
-  background: #f0f0f0;
-  font-weight: 600;
 }
 
 /* ----------------------------------------------------------
@@ -1241,43 +1286,84 @@ footer a:focus-visible {
    ---------------------------------------------------------- */
 
 @media print {
-  /* Show only the print brief */
-  #print-brief {
-    display: block !important;
-  }
-
-  /* Hide everything else */
-  body > *:not(#print-brief) {
+  /* Show only the print brief; hide everything else on the page */
+  body > * {
     display: none !important;
   }
 
   #print-brief {
+    display: block !important;
     color: #000;
     background: #fff;
     font-size: 10pt;
-    font-family: serif;
+    font-family: system-ui, sans-serif;
     padding: 0;
     margin: 0;
   }
 
-  #print-brief table {
+  /* Paragraphs (date, note, footer) */
+  #print-brief .brief-date,
+  #print-brief .brief-note,
+  #print-brief .brief-foot {
+    font-size: 9pt;
+    color: #000;
+    margin: 4pt 0;
+  }
+
+  /* Table */
+  #print-brief .brief-table-wrapper {
+    overflow: visible;
+  }
+
+  #print-brief .brief-table {
     width: 100%;
     border-collapse: collapse;
+    min-width: 0;
   }
 
-  #print-brief th,
-  #print-brief td {
-    border: 1px solid #888;
-    padding: 4pt 5pt;
+  #print-brief .brief-table caption {
+    caption-side: top;
+    font-size: 9pt;
+    font-weight: bold;
+    text-align: left;
+    color: #000;
+    padding-bottom: 3pt;
+  }
+
+  /* Next-step column gets the most width */
+  #print-brief .brief-col-nextstep {
+    width: 35%;
+  }
+
+  #print-brief .brief-table th,
+  #print-brief .brief-table td {
+    border: 0.5pt solid #888;
+    padding: 3pt 5pt;
     text-align: left;
     vertical-align: top;
-    page-break-inside: avoid;
     font-size: 9pt;
+    color: #000;
   }
 
-  #print-brief th {
-    background: #eee;
+  #print-brief .brief-table thead th {
+    background: #eeeeee;
     font-weight: bold;
+  }
+
+  /* Rows must not split across pages */
+  #print-brief .brief-table tr {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  /* Verdict text in black for print */
+  #print-brief .verdict-bury,
+  #print-brief .verdict-exorcise,
+  #print-brief .verdict-embalm,
+  #print-brief .verdict-seance,
+  #print-brief .verdict-resurrect,
+  #print-brief .verdict-unleash {
+    color: #000;
   }
 
   @page {
