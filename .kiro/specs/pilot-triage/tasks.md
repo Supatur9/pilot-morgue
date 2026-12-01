@@ -112,8 +112,8 @@ Build Pilot Morgue as a static, single-page web application with a pure triage e
   - Confirm `npm test` passes
   - _Requirements: REQ-017, REQ-024, REQ-027, REQ-030_
 
-- [ ] 6. Implement tombstone cards, heartbeat SVG, and autopsy panel
-  - [ ] 6.1 Implement tombstone card rendering in `js/ui.js`
+- [x] 6. Implement tombstone cards, heartbeat SVG, and autopsy panel
+  - [x] 6.1 Implement tombstone card rendering in `js/ui.js`
     - Render one `<button class="tombstone verdict-{lowerName}">` per `StoredPilot`
     - Set `aria-label` to include pilot name and verdict (e.g., `"Pilot: Tombstone Transcriber — Verdict: Bury — Stop it"`)
     - Verdict text always as `"SpookyName — Plain meaning"` (e.g., `"Bury — Stop it"`)
@@ -122,19 +122,19 @@ Build Pilot Morgue as a static, single-page web application with a pure triage e
     - Human-review indicator when `humanReview === true`
     - All text inserted via `textContent`; no `innerHTML` with user or stored values
     - _Requirements: REQ-017, REQ-029_
-  - [ ] 6.2 Implement heartbeat SVG animation
+  - [x] 6.2 Implement heartbeat SVG animation
     - Animated `<polyline>` with amplitude `4 + (pulse / 100) * 20` px and duration `2.5 - (pulse / 100) * 1.8` s set via inline CSS custom properties `--hb-amplitude` and `--hb-duration`
     - Bury verdict: flat horizontal line `points="0,12 200,12"`, no animation class
     - `@keyframes` on `stroke-dashoffset` looping indefinitely in `css/styles.css`
     - Under `prefers-reduced-motion: reduce`: skip animation class; display static polyline at computed amplitude
     - _Requirements: REQ-018, REQ-026_
-  - [ ] 6.3 Implement tombstone entry animation
+  - [x] 6.3 Implement tombstone entry animation
     - `@keyframes tombstone-rise { from { transform: translateY(40px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }` applied with `0.4s ease-out both`
     - On first page load, stagger cards one after another using `animation-delay` derived from index; newly admitted cards also animate in
     - No `.no-entry-anim` class
     - `@media (prefers-reduced-motion: reduce) { .tombstone { animation: none; } }`
     - _Requirements: REQ-019, REQ-026_
-  - [ ] 6.4 Implement Autopsy Panel
+  - [x] 6.4 Implement Autopsy Panel
     - Native `<dialog id="autopsy-panel" role="dialog" aria-labelledby="autopsy-pilot-name" aria-modal="true">`
     - Display all pilot inputs and full triage result (pulse, verdict as "SpookyName — Plain meaning", all reasons, next step, human-review flag) via `textContent`
     - Display a labeled meter for each of the six signal scores (e.g., `<meter min="0" max="4" value="...">` with a `<label>`)
