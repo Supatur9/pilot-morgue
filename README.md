@@ -32,12 +32,10 @@ Pilot Morgue helps a leadership team decide what to do with each AI pilot in the
 
 ### Pulse formula
 
-Pulse is a weighted mean of six signals (each scored 0–4). Evidence and usage count double; the other four count once. The result is normalized to 0–100.
+Pulse is a weighted mean of six signals, each scored 0 to 4. Evidence and usage count double. The result runs from 0 to 100.
 
 ```
-pulse = round(
-  (owner + evidence*2 + usage*2 + data + controls + fit) / 10 * 25
-)
+pulse = round(100 * (owner + 2*evidence + 2*usage + data + controls + fit) / 32)
 ```
 
 ### Human-review flag
