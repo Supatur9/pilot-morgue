@@ -1,0 +1,56 @@
+# How Kiro was used to build Pilot Morgue
+
+Pilot Morgue was built with **Kiro CLI 3.8.0** (the v3 agent, on the Kiro Free plan), run from the command line in non-interactive mode. The IDE, Kiro Web and Kiro Crew were not used, and no custom agents, MCP servers or Kiro powers were used.
+
+## Who did what
+
+- **Kiro wrote** the steering files, the spec, the hooks, the application code, the tests, the README and the license, under `.kiro/` and in this repository.
+- **A Claude Code session drove Kiro** from the command line. It wrote the brief and the prompts, ran the tests and browser checks, reviewed each result, sent corrections back to Kiro, and made the git commits. It did not write application code. It wrote this file.
+- **An earlier prototype made outside Kiro** was used only as the reference for the brief. No code from it is in this repository.
+
+The commit history shows the order: steering, spec, spec corrections, hooks, then tasks 1 to 10 one at a time, with the review fixes labeled as such.
+
+## Steering: keeping the brand and privacy rules in every prompt
+
+Three files in `.kiro/steering/`, all `inclusion: always`:
+
+- `product.md` holds the inputs, the six rules in order, the verdict names and what the app must never claim.
+- `brand.md` holds the name rule (deepmoat.ai, always lowercase), plain words next to each spooky name, the footer sentence, and how the graveyard must carry meaning (color is the verdict, the heartbeat is the pulse, a flatline only for Bury).
+- `tech.md` holds the stack (static site, no build step, one dev dependency), the engine boundary (no DOM, no clock), and the privacy rules (no network, one localStorage key inside try/catch, user text only through `textContent`).
+
+Because steering loads into every prompt, later prompts could be short and still keep these rules.
+
+## Spec-driven development
+
+The spec in `.kiro/specs/pilot-triage/` was written in Kiro's spec mode (requirements, then design, then tasks). Review of the first version found gaps, and Kiro corrected them before any code was written: edit and delete features nobody asked for, missing yard buttons, two verdict colors too alike, a sample name with a forbidden word, a date bug that would crash on bad input, and samples that would reappear after the yard was cleared. Catching these in the spec was cheaper than catching them in code.
+
+Kiro then carried out the ten tasks in order. Each task was tested and committed before the next started. Spec mode and the correction pass used about 24 of the 50 free credits, because the long documents were re-read and patched many times. The build prompts after that were narrowed to name the exact files to read and write, and the ten tasks together cost about 20 credits.
+
+## Hooks: what they caught
+
+Two command hooks in `.kiro/hooks/` (command hooks cost no credits):
+
+- `test-on-engine-change` runs `npm test` when the engine, storage, samples or tests are saved.
+- `brand-check` runs `brand-check.mjs` when the page, scripts, styles or README are saved. It flags name casing, claims words, unsafe DOM sinks, outside resources and network calls, localStorage outside its module, and a missing footer sentence.
+
+Kiro's session logs record 47 hook runs (28 brand checks, 19 test runs), all completed. They did not record a violation in the app's own files, so the hooks acted as a standing guard rather than catching a live mistake. The checker's catches came from Kiro's own test of it with planted violations. One limit: the hooks run on Kiro's file writes, and task 9 and the last review fixes were applied with a script, so they did not fire then. The same tests and brand check were run by the driving session before every commit that contained code.
+
+## Property-based testing
+
+`fast-check` with `node:test` proves the rules hold across random inputs, with at least 1,000 runs for each engine property:
+
+1. Every input gives exactly one known verdict, at least two reasons and a next step.
+2. The same input always gives the same result.
+3. The pulse stays between 0 and 100 and never falls when a signal improves.
+4. High risk with weak controls never gets Unleash or Resurrect.
+5. The human-review flag is on exactly when risk is not low, or the verdict is Unleash or Bury.
+6. Raising evidence or usage never moves a pilot off Unleash.
+7. Junk input (symbols, throwing getters, proxies, circular objects and more) never crashes.
+
+Further property tests cover the heartbeat drawing, saved data of any shape and the order of the brief.
+
+Beyond the tests, the driving session checked 562,500 inputs against an independent copy of the rules (every signal, risk and spend combination at four month values) with no mismatch, and broke the engine on purpose ten ways to see whether the tests would notice. They missed two of those at first (the owner and data thresholds for Unleash). Kiro added tests for both, and all ten are now caught. So the property tests alone were not enough, and this is where review added the most.
+
+## What we would do differently
+
+Keep the spec short, or split it into smaller specs, so Kiro re-reads less. Put a "read only these files" line in every build prompt from the start. And have Kiro apply review fixes through its own file tools so the hooks run on those edits too.
