@@ -144,21 +144,21 @@ Build Pilot Morgue as a static, single-page web application with a pure triage e
   - Confirm `npm test` passes
   - _Requirements: REQ-017, REQ-018, REQ-019, REQ-020, REQ-025, REQ-026, REQ-029_
 
-- [ ] 7. Implement Admit Form, yard toolbar, and bootstrap
-  - [ ] 7.1 Implement the Admit Form dialog
+- [x] 7. Implement Admit Form, yard toolbar, and bootstrap
+  - [x] 7.1 Implement the Admit Form dialog
     - Native `<dialog>` containing: text `<input>` for name; `<input type="number" min="0" max="60">` for months; `<select>` for risk (low/moderate/high); `<select>` for spend (under/on/over); six `<input type="range" min="0" max="4" step="1">` controls for signals, each labeled with full signal name and showing current score alongside the plain meaning (0 = none, 1 = weak, 2 = partial, 3 = good, 4 = strong) updated live
     - Validation on submit: empty name → inline error via `textContent`, block submit; months out of range → inline error, block submit; signal out of range → inline error, block submit
     - Focus management: on open move focus to first field; on close return focus to trigger element
     - Close on Escape (native); keyboard focus trapped inside while open (native `showModal()`)
     - _Requirements: REQ-014, REQ-015, REQ-016, REQ-025_
-  - [ ] 7.2 Implement yard toolbar actions
+  - [x] 7.2 Implement yard toolbar actions
     - "Admit a pilot": open Admit Form dialog; on valid submit create `StoredPilot` with `crypto.randomUUID()` and `admittedOn` set to today's local YYYY-MM-DD; call `save()`, append tombstone card with entry animation
     - "Load samples": add any of the six samples not already present in the store (match by `id`), leaving user pilots untouched; call `save()`, render any new cards with entry animation
-    - "Clear the yard": call `window.confirm()` for confirmation; on confirm remove every record, call `save([])`, remove all tombstone cards; the saved empty list stays empty on reload (do not reseed samples)
+    - "Clear the yard": open the native `#confirm-clear` dialog for confirmation; on confirm remove every record, call `save([])`, remove all tombstone cards; the saved empty list stays empty on reload (do not reseed samples)
     - "Show the brief": open `#brief-dialog` showing `#print-brief` table with a Print button; activating Print calls `window.print()`; `@media print` always prints the brief from anywhere in the app
     - All text written to DOM via `textContent`
     - _Requirements: REQ-021, REQ-029_
-  - [ ] 7.3 Implement bootstrap in `js/ui.js`
+  - [x] 7.3 Implement bootstrap in `js/ui.js`
     - On `DOMContentLoaded`: call `load()`; if result is `null` (key absent, first visit), call `getSamples()`, call `save()`, use samples; if result is an array (including empty), use it as-is; compute `triage(storedPilot.pilot, { today: storedPilot.admittedOn })` for each pilot at render time
     - Animate all cards on first page load, staggered by index
     - Register save-error handler with `setSaveErrorHandler()` to show non-blocking toast: `"Could not save — data is safe this session but won't persist."`

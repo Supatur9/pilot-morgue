@@ -377,7 +377,7 @@ Pilot Morgue is a static, single-page web application by deepmoat.ai that triage
 
 #### Acceptance Criteria
 
-1. THE Interface_Layer SHALL persist all pilot records to `localStorage` under a single key after every add, edit, or delete operation.
+1. THE Interface_Layer SHALL persist all pilot records to `localStorage` under a single key after every admit, load or clear operation.
 2. THE Interface_Layer SHALL wrap every `localStorage` read and write in a `try/catch` block.
 3. WHEN a `localStorage` write fails, THE Interface_Layer SHALL display a non-blocking warning to the user and SHALL continue operating with the in-memory state.
 4. WHEN the page loads, THE Interface_Layer SHALL read from `localStorage` and restore all previously saved pilot records.
