@@ -165,6 +165,7 @@ export function createStone(stored, result, index, onOpen) {
   const pathEl = document.createElementNS(NS, 'path');
   pathEl.setAttribute('class', isFlat ? 'trace flatline' : 'trace');
   pathEl.setAttribute('d', beatPath(pulse, isFlat));
+  pathEl.setAttribute('pathLength', '100');
   if (!isFlat && beatSpeed !== null) {
     svg.style.setProperty('--beat-speed', `${beatSpeed}s`);
   }

@@ -18,13 +18,13 @@
 
   /* Scene palette */
   --sky-deep:      #0a0d18;
-  --sky-mid:       #161a2e;
-  --sky-horizon:   #1a2832;
+  --sky-mid:       #1d2744;
+  --sky-horizon:   #35566a;
   --ground:        #0c0f0a;
   --ground-mid:    #111409;
   --text-primary:  #e9e6da;
-  --text-muted:    #8a8778;
-  --text-dim:      #5a5750;
+  --text-muted:    #c3bfae;
+  --text-dim:      #a29d8a;
 
   /* Stone */
   --stone-bg:      #2a2d38;
@@ -268,7 +268,7 @@ body {
    5. LAYOUT & GROUND
    ---------------------------------------------------------- */
 
-body > * {
+body > *:not(dialog):not(#toast) {
   position: relative;
   z-index: 1;
 }
@@ -1057,7 +1057,7 @@ fieldset legend {
   text-align: center;
 }
 
-#toast.visible {
+#toast.show {
   opacity: 1;
   pointer-events: auto;
 }
@@ -1370,4 +1370,363 @@ footer a:focus-visible {
     size: A4;
     margin: 1.5cm;
   }
+}
+
+/* ----------------------------------------------------------
+   21. REVIEW PASS
+   ---------------------------------------------------------- */
+
+/* Scene fixes */
+
+/* Sky scrolls with page (not fixed), tall enough for scene */
+.sky {
+  position: absolute;
+  top: 0;
+  height: 54rem;
+  left: 0;
+  right: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: linear-gradient(
+    180deg,
+    var(--sky-deep) 0%,
+    var(--sky-mid) 55%,
+    var(--sky-horizon) 100%
+  );
+}
+
+/* Hills anchored at top 17rem, not bottom-relative */
+.hills {
+  position: absolute;
+  top: 17rem;
+  left: 0;
+  width: 100%;
+  height: 26rem;
+  bottom: auto;
+}
+
+/* Main background: transparent at top → dark grass → near-black */
+main {
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    #101a14 15rem,
+    #0a0f0c 100%
+  );
+}
+
+/* Fog lighter, relative to scene */
+.fog-a {
+  opacity: 0.28;
+  top: 26rem;
+  bottom: auto;
+}
+.fog-b {
+  opacity: 0.2;
+  top: 26rem;
+  bottom: auto;
+}
+
+/* Page background */
+body {
+  background-color: #0a0f0c;
+}
+
+/* Legend */
+.legend-dot {
+  background: var(--v);
+  box-shadow: 0 0 6px 1px color-mix(in srgb, var(--v, transparent) 50%, transparent);
+}
+
+#legend li {
+  font-size: 0.9rem;
+}
+
+/* Tombstone shapes — no clip-path; use border-radius only so focus ring and
+   badge are never clipped */
+button.stone.top-point {
+  border-radius: 50% 50% 4px 4px / 38% 38% 4px 4px;
+  clip-path: none;
+}
+
+button.stone.top-shoulder {
+  border-radius: 2.4rem 2.4rem 4px 4px;
+  clip-path: none;
+}
+
+/* Lighter carved stone so text reads at ≥4.5:1 */
+button.stone {
+  background:
+    radial-gradient(ellipse at 30% 20%, #5a6074 0%, transparent 55%),
+    linear-gradient(170deg, #5a6074 0%, #3a4052 40%, #2a2f3d 100%);
+}
+
+/* Stone text sizes */
+.name {
+  font-size: 1rem;
+  color: #f4f1e6;
+  text-shadow: 0 1px 2px rgba(0,0,0,0.9);
+}
+
+.spooky {
+  font-size: 1.5rem;
+}
+
+.plain {
+  font-size: 0.9rem;
+}
+
+.pulse {
+  font-size: 0.9rem;
+}
+
+.review {
+  font-size: 0.85rem;
+}
+
+.badge {
+  font-size: 0.75rem;
+}
+
+/* Rise animation — stone animates, not plot */
+.plot {
+  animation: none;
+  overflow: clip;
+  padding: 1rem 1rem 0;
+}
+
+@keyframes stone-rise {
+  from {
+    translate: 0 70%;
+    opacity: 0;
+  }
+  to {
+    translate: 0 0;
+    opacity: 1;
+  }
+}
+
+button.stone {
+  animation: stone-rise 0.6s ease-out both;
+  animation-delay: var(--delay, 0ms);
+}
+
+/* Heartbeat SVG */
+svg.beat {
+  height: 40px;
+  width: 100%;
+  overflow: visible;
+  flex-shrink: 0;
+}
+
+svg.beat .trace {
+  fill: none;
+  stroke: var(--v, var(--text-dim));
+  stroke-width: 2.25;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--v, transparent) 70%, transparent));
+  stroke-dasharray: 78 22;
+  stroke-dashoffset: 100;
+  animation: heartbeat var(--beat-speed, 2s) linear infinite;
+}
+
+@keyframes heartbeat {
+  from { stroke-dashoffset: 100; }
+  to   { stroke-dashoffset: 0; }
+}
+
+svg.beat .trace.flatline {
+  stroke-dasharray: none;
+  stroke-dashoffset: 0;
+  animation: none;
+}
+
+/* Autopsy panel */
+.verdict-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.verdict-line .spooky {
+  font-size: 1.8rem;
+}
+
+.verdict-line .plain {
+  font-size: 1.05rem;
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text-muted);
+}
+
+ul.reasons {
+  padding-left: 1.25rem;
+}
+
+#autopsy-body h3 {
+  font-family: "Iowan Old Style", Palatino, Georgia, serif;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-dim);
+  border-top: 1px solid var(--panel-border);
+  padding-top: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.meter-row {
+  grid-template-columns: minmax(11rem, 1fr) auto 3.5rem;
+  font-size: 0.95rem;
+}
+
+.meter-row.weak .meter-label {
+  color: #ffb84d;
+}
+
+.notches i.on {
+  background: var(--v, #6a8aaa);
+}
+
+.human-note,
+.sample-note {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+#autopsy-body dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 0.75rem;
+  font-size: 0.85rem;
+}
+
+/* Form */
+.slider-row {
+  grid-template-columns: minmax(10rem, auto) 1fr 3.5rem;
+}
+
+.slider-row label {
+  font-size: 0.95rem;
+}
+
+.slider-desc {
+  font-size: 0.85rem;
+}
+
+/* Touch targets */
+.btn-primary,
+.btn-ghost,
+.btn-danger {
+  min-height: 44px;
+}
+
+.form-field select,
+.form-field input[type="text"],
+.form-field input[type="number"] {
+  min-height: 44px;
+}
+
+/* Focus rings — 3px white with dark gap */
+button.stone:focus-visible,
+.btn-primary:focus-visible,
+.btn-ghost:focus-visible,
+.btn-danger:focus-visible,
+.slider-row input[type="range"]:focus-visible,
+.form-field input:focus-visible,
+.form-field select:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 1px #000000;
+}
+
+/* Phone overrides */
+@media (max-width: 600px) {
+  .moon {
+    width: 4.5rem;
+    height: 4.5rem;
+    top: 0.5rem;
+    right: 0.5rem;
+    opacity: 0.85;
+  }
+
+  header h1 {
+    /* Keep h1 from overlapping moon at narrow widths */
+    padding-right: 5rem;
+  }
+
+  /* One stone per row up to 400px */
+  @media (max-width: 400px) {
+    button.stone,
+    .plot {
+      --stone-w: 15rem;
+    }
+
+    #graveyard {
+      flex-direction: column;
+      align-items: center;
+    }
+  }
+
+  /* Slider label takes full row on narrow screens */
+  .slider-row {
+    grid-template-columns: 1fr 3.5rem;
+  }
+
+  .slider-row label {
+    grid-column: 1 / -1;
+  }
+
+  .slider-row input[type="range"] {
+    grid-column: 1;
+  }
+
+  .slider-row .slider-val {
+    grid-column: 2;
+    grid-row: 2;
+  }
+}
+
+/* Reduced motion — override all transitions; stones instantly visible */
+@media (prefers-reduced-motion: reduce) {
+  button.stone {
+    animation: none !important;
+    opacity: 1 !important;
+    translate: none !important;
+  }
+
+  .fog-a,
+  .fog-b {
+    animation: none !important;
+    opacity: 0.15;
+  }
+
+  .stars {
+    animation: none !important;
+    opacity: 0.8;
+  }
+
+  svg.beat .trace {
+    animation: none !important;
+    stroke-dashoffset: 0;
+    stroke-dasharray: none;
+  }
+
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Iron fence — CSS background from inline SVG data URI */
+.fence {
+  position: relative;
+  width: 100%;
+  height: 56px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='56' viewBox='0 0 56 56'%3E%3Cline x1='0' y1='22' x2='56' y2='22' stroke='%23151a28' stroke-width='3'/%3E%3Cline x1='0' y1='36' x2='56' y2='36' stroke='%23151a28' stroke-width='2'/%3E%3Cline x1='0' y1='22' x2='56' y2='22' stroke='%232a3550' stroke-width='1' opacity='.5'/%3E%3Crect x='7' y='22' width='4' height='34' fill='%2305070b'/%3E%3Cpolygon points='9,8 6,22 12,22' fill='%2305070b'/%3E%3Ccircle cx='9' cy='22' r='3' fill='%2305070b'/%3E%3Crect x='25' y='22' width='4' height='34' fill='%2305070b'/%3E%3Cpolygon points='27,8 24,22 30,22' fill='%2305070b'/%3E%3Ccircle cx='27' cy='22' r='3' fill='%2305070b'/%3E%3Crect x='43' y='22' width='4' height='34' fill='%2305070b'/%3E%3Cpolygon points='45,8 42,22 48,22' fill='%2305070b'/%3E%3Ccircle cx='45' cy='22' r='3' fill='%2305070b'/%3E%3C/svg%3E");
+  background-repeat: repeat-x;
+  background-size: 56px 56px;
+  background-color: transparent;
+  pointer-events: none;
 }

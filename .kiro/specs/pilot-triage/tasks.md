@@ -181,7 +181,7 @@ Build Pilot Morgue as a static, single-page web application with a pure triage e
   - Confirm `npm test` passes
   - _Requirements: REQ-023_
 
-- [ ] 9. Accessibility, reduced-motion, and 360 px layout pass
+- [x] 9. Accessibility, reduced-motion, and 360 px layout pass
   - Verify and fix visible focus styles on every interactive element: tombstone `<button>` cards, Admit Form inputs and selects, Autopsy Panel buttons, any links; use `outline` or `box-shadow` with sufficient contrast
   - Verify and fix logical tab order matching visual reading order throughout the page
   - Verify and fix layout usability at 360 px viewport width: no horizontal overflow, no clipped controls, dialogs use `max-width: calc(100vw - 2rem)` and `width: min(480px, 100%)`

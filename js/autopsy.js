@@ -28,6 +28,7 @@ function buildBeatSvg(pulse, isFlat, size) {
   const pathEl = document.createElementNS(NS, 'path');
   pathEl.setAttribute('class', isFlat ? 'trace flatline' : 'trace');
   pathEl.setAttribute('d', beatPath(pulse, isFlat));
+  pathEl.setAttribute('pathLength', '100');
 
   if (!isFlat) {
     const beatSpeed = (3.2 - (pulse / 100) * 2.2).toFixed(2);
@@ -145,7 +146,7 @@ export function openAutopsy(dialog, stored, result, returnFocusTo) {
     // Label
     const label = document.createElement('span');
     label.className = 'meter-label';
-    label.textContent = isWeak ? `${sig.label} weak` : sig.label;
+    label.textContent = isWeak ? `${sig.label} (weakest)` : sig.label;
     row.appendChild(label);
 
     // Notches (role=meter)
@@ -209,6 +210,13 @@ export function openAutopsy(dialog, stored, result, returnFocusTo) {
   humanNote.className = 'human-note';
   humanNote.textContent = 'This verdict is a starting point for a human decision.';
   bodyEl.appendChild(humanNote);
+
+  // Add verdict class to dialog so meters and beat inherit --v
+  // Remove any existing verdict class first
+  dialog.classList.forEach(cls => {
+    if (cls.startsWith('v-')) dialog.classList.remove(cls);
+  });
+  dialog.classList.add(vClass);
 
   // ---- Wire up close → return focus ----
   function handleClose() {

@@ -365,7 +365,7 @@ export function triage(input, options) {
       plain: "Improve it",
       pulse,
       reasons,
-      nextStep: `Improve ${sigLabelLower(weakest[0])} and ${sigLabelLower(weakest[1])} before the next review.`,
+      nextStep: `Strengthen ${sigLabelLower(weakest[0])} (${w0score} of 4) and ${sigLabelLower(weakest[1])} (${w1score} of 4) first, then review the pilot again.`,
       humanReview,
       weakest,
       pilot,

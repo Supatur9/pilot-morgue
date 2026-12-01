@@ -229,7 +229,12 @@ function setupAdmitDialog() {
       dialog.close();
 
       const result = triage(stored.pilot, { today: stored.admittedOn });
-      appendStone(stored, result, state.length - 1);
+      // Focus the new stone after the dialog's close handler has returned focus
+      // to btnAdmit, so we can then move it forward to the new stone.
+      const idx = state.length - 1;
+      setTimeout(() => {
+        appendStone(stored, result, idx);
+      }, 0);
     },
   });
 
@@ -262,6 +267,10 @@ function setupLoadSamples() {
       showToast('All six samples are already here.');
       return;
     }
+
+    // Stamp admittedOn so judge-by dates are never in the past
+    const todayStr = today();
+    toAdd.forEach(s => { s.admittedOn = todayStr; });
 
     state.push(...toAdd);
     save(state);
@@ -347,8 +356,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // Load or seed
   const stored = load();
   if (stored === null) {
-    // First visit: seed with samples
-    state = getSamples();
+    // First visit: seed with samples; stamp today so judge-by dates are current
+    const todayStr = today();
+    state = getSamples().map(s => ({ ...s, admittedOn: todayStr }));
     save(state);
   } else {
     state = stored;
