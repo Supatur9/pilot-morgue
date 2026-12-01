@@ -194,7 +194,7 @@ Build Pilot Morgue as a static, single-page web application with a pure triage e
   - Confirm `npm test` passes
   - _Requirements: REQ-024, REQ-025, REQ-026, REQ-027_
 
-- [ ] 10. Write README and LICENSE
+- [x] 10. Write README and LICENSE
   - Write `README.md`: what Pilot Morgue is and who it is for; how to run locally (`npm install && npx serve .` or `python -m http.server`); how to test (`npm test`); stack summary (HTML/CSS/ES modules, no build step, fast-check property-based tests, Node 22); link to deepmoat.ai; note that it is an open-source demo built for Kiroween 2026
   - Write `LICENSE`: MIT license, copyright 2026 deepmoat.ai
   - Confirm `npm test` passes
