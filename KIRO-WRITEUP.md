@@ -5,8 +5,9 @@ Pilot Morgue was built with **Kiro CLI 3.8.0** (the v3 agent, on the Kiro Free p
 ## Who did what
 
 - **Kiro wrote** the steering files, the spec, the hooks, the application code, the tests, the README and the license, under `.kiro/` and in this repository.
-- **A Claude Code session drove Kiro** from the command line. It wrote the brief and the prompts, ran the tests and browser checks, reviewed each result, sent corrections back to Kiro, and made the git commits. It did not write application code. It wrote this file.
-- **An earlier prototype made outside Kiro** was used only as the reference for the brief. No code from it is in this repository.
+- **A Claude Code session drove Kiro** from the command line. It gave Kiro deepmoat.ai's brief, wrote the prompts, ran the tests and browser checks, reviewed each result, sent corrections back to Kiro, and made the git commits under the repository owner's git name. It wrote this file.
+- **How detailed those prompts were.** The session's prompts named files, function signatures, page ids, on-screen wording and layout, so much of the design detail came from the session and not from Kiro. In the review passes they also gave exact CSS values and some replacement lines for Kiro to apply, for example a CSS selector and a print rule in the task 9 fix and the pulse formula in the README. Kiro made the edits to the application files; the session did not edit those files itself.
+- **An earlier prototype made outside Kiro** was used only as the reference for the brief. Kiro was given the brief and the prompts, not the prototype's files.
 
 The commit history shows the order: steering, spec, spec corrections, hooks, then tasks 1 to 10 one at a time, with the review fixes labeled as such.
 
@@ -18,11 +19,11 @@ Three files in `.kiro/steering/`, all `inclusion: always`:
 - `brand.md` holds the name rule (deepmoat.ai, always lowercase), plain words next to each spooky name, the footer sentence, and how the graveyard must carry meaning (color is the verdict, the heartbeat is the pulse, a flatline only for Bury).
 - `tech.md` holds the stack (static site, no build step, one dev dependency), the engine boundary (no DOM, no clock), and the privacy rules (no network, one localStorage key inside try/catch, user text only through `textContent`).
 
-Because steering loads into every prompt, later prompts could be short and still keep these rules.
+Because steering loads into every prompt, later prompts did not have to restate every rule, although some were repeated for safety.
 
 ## Spec-driven development
 
-The spec in `.kiro/specs/pilot-triage/` was written in Kiro's spec mode (requirements, then design, then tasks). Review of the first version found gaps, and Kiro corrected them before any code was written: edit and delete features nobody asked for, missing yard buttons, two verdict colors too alike, a sample name with a forbidden word, a date bug that would crash on bad input, and samples that would reappear after the yard was cleared. Catching these in the spec was cheaper than catching them in code.
+The spec in `.kiro/specs/pilot-triage/` was written in Kiro's spec mode (requirements, then design, then tasks). Review of the first version found gaps, and Kiro corrected them before any code was written: edit and delete features nobody asked for, missing yard buttons, two verdict colors too alike, a sample name with a forbidden word, a date bug that would crash on bad input, and samples that would reappear after the yard was cleared.
 
 Kiro then carried out the ten tasks in order. Each task was tested and committed before the next started. Spec mode and the correction pass used about 24 of the 50 free credits, because the long documents were re-read and patched many times. The build prompts after that were narrowed to name the exact files to read and write, and the ten tasks together cost about 20 credits.
 
