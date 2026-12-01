@@ -16,16 +16,16 @@ export const SIGNALS = [
 ];
 
 /**
- * Verdicts in brief (Bury-first) order.
+ * Verdicts in brief order: Unleash first, Bury last.
  * id matches the spooky name used as the canonical identifier throughout.
  */
 export const VERDICTS = [
-  { id: "Bury",      spooky: "Bury",      plain: "Stop it"           },
+  { id: "Unleash",   spooky: "Unleash",   plain: "Scale it"          },
+  { id: "Resurrect", spooky: "Resurrect", plain: "Improve it"        },
+  { id: "Séance",    spooky: "Séance",    plain: "Prove it first"    },
   { id: "Exorcise",  spooky: "Exorcise",  plain: "Govern it first"   },
   { id: "Embalm",    spooky: "Embalm",    plain: "Pause it"          },
-  { id: "Séance",    spooky: "Séance",    plain: "Prove it first"    },
-  { id: "Resurrect", spooky: "Resurrect", plain: "Improve it"        },
-  { id: "Unleash",   spooky: "Unleash",   plain: "Scale it"          },
+  { id: "Bury",      spooky: "Bury",      plain: "Stop it"           },
 ];
 
 // ---------------------------------------------------------------------------
@@ -105,40 +105,55 @@ function sigLabelLower(key) {
  * Never throws.
  */
 export function normalize(input) {
+  // Treat null/undefined/non-object primitives as empty objects
+  let src;
   try {
-    // Treat null/undefined/non-object primitives as empty objects
-    let src = input;
-    if (src === null || src === undefined) src = {};
-    // Primitives that are not objects — wrap to avoid property access errors
+    src = (input === null || input === undefined) ? {} : input;
     if (typeof src !== "object" && typeof src !== "function") src = {};
+  } catch (_) {
+    src = {};
+  }
 
-    const rawName  = safeGet(src, "name");
-    const rawMonths = safeGet(src, "months");
-    const rawRisk  = safeGet(src, "risk");
-    const rawSpend = safeGet(src, "spend");
+  // Parse each field independently so one bad getter doesn't lose the rest.
+  // safeGet already absorbs throwing getters; wrap the parse too.
 
-    // Name: must be a string; trim; truncate to 80; empty → default
-    let name = "Unnamed pilot";
+  let name = "Unnamed pilot";
+  try {
+    const rawName = safeGet(src, "name");
     if (typeof rawName === "string") {
       const trimmed = rawName.trim().slice(0, 80);
-      name = trimmed.length > 0 ? trimmed : "Unnamed pilot";
+      if (trimmed.length > 0) name = trimmed;
     }
+  } catch (_) { /* keep default */ }
 
-    const months   = parseMonths(rawMonths);
-    const risk     = parseRisk(rawRisk);
-    const spend    = parseSpend(rawSpend);
+  let months = SAFE_DEFAULT.months;
+  try { months = parseMonths(safeGet(src, "months")); } catch (_) { /* keep default */ }
 
-    const owner    = parseSignal(safeGet(src, "owner"));
-    const evidence = parseSignal(safeGet(src, "evidence"));
-    const usage    = parseSignal(safeGet(src, "usage"));
-    const data     = parseSignal(safeGet(src, "data"));
-    const controls = parseSignal(safeGet(src, "controls"));
-    const fit      = parseSignal(safeGet(src, "fit"));
+  let risk = SAFE_DEFAULT.risk;
+  try { risk = parseRisk(safeGet(src, "risk")); } catch (_) { /* keep default */ }
 
-    return { name, months, risk, spend, owner, evidence, usage, data, controls, fit };
-  } catch (_) {
-    return { ...SAFE_DEFAULT };
-  }
+  let spend = SAFE_DEFAULT.spend;
+  try { spend = parseSpend(safeGet(src, "spend")); } catch (_) { /* keep default */ }
+
+  let owner = SAFE_DEFAULT.owner;
+  try { owner = parseSignal(safeGet(src, "owner")); } catch (_) { /* keep default */ }
+
+  let evidence = SAFE_DEFAULT.evidence;
+  try { evidence = parseSignal(safeGet(src, "evidence")); } catch (_) { /* keep default */ }
+
+  let usage = SAFE_DEFAULT.usage;
+  try { usage = parseSignal(safeGet(src, "usage")); } catch (_) { /* keep default */ }
+
+  let data = SAFE_DEFAULT.data;
+  try { data = parseSignal(safeGet(src, "data")); } catch (_) { /* keep default */ }
+
+  let controls = SAFE_DEFAULT.controls;
+  try { controls = parseSignal(safeGet(src, "controls")); } catch (_) { /* keep default */ }
+
+  let fit = SAFE_DEFAULT.fit;
+  try { fit = parseSignal(safeGet(src, "fit")); } catch (_) { /* keep default */ }
+
+  return { name, months, risk, spend, owner, evidence, usage, data, controls, fit };
 }
 
 // ---------------------------------------------------------------------------
@@ -160,6 +175,19 @@ export function computePulse(pilot) {
 // ---------------------------------------------------------------------------
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** Return true only if `s` is a real calendar date and year is at most 9000. */
+function isValidDate(s) {
+  if (typeof s !== "string" || !ISO_DATE.test(s)) return false;
+  try {
+    const year = parseInt(s.slice(0, 4), 10);
+    if (year > 9000) return false;
+    // Round-trip: re-serialising must give back the same string (rejects 2026-02-31 etc.)
+    return new Date(s + "T00:00:00Z").toISOString().slice(0, 10) === s;
+  } catch (_) {
+    return false;
+  }
+}
 
 /**
  * Triage a pilot.
@@ -297,7 +325,7 @@ export function triage(input, options) {
       plain: "Scale it",
       pulse,
       reasons,
-      nextStep: "Present the evidence to leadership and plan a production rollout.",
+      nextStep: "Have a person review the evidence, then plan a step-by-step rollout with the business owner.",
       humanReview,
       weakest,
       pilot,
@@ -346,18 +374,15 @@ export function triage(input, options) {
 
   // Rule 6: Séance — Prove it first (catch-all)
   {
-    // Determine judge-by date
+    // Determine judge-by date using round-trip validation
     let judgeByStr;
-    if (
-      typeof today === "string" &&
-      ISO_DATE.test(today) &&
-      !isNaN(Date.parse(today))
-    ) {
-      const judgeBy = new Date(today);
+    const isFallback = !isValidDate(today);
+    if (!isFallback) {
+      const judgeBy = new Date(today + "T00:00:00Z");
       judgeBy.setUTCDate(judgeBy.getUTCDate() + 30);
       judgeByStr = judgeBy.toISOString().slice(0, 10);
     } else {
-      judgeByStr = "30 days from admission";
+      judgeByStr = null; // signals fallback text below
     }
 
     // Identify the weaker of evidence or usage for the measurable test
@@ -373,6 +398,14 @@ export function triage(input, options) {
       `Named business owner is ${owner} of 4 and data readiness is ${data} of 4.`
     );
 
+    const judgeClause = judgeByStr
+      ? `and judge it by ${judgeByStr}.`
+      : `and judge it 30 days from admission.`;
+
+    const nextStep =
+      `Pick one number that would show ${weakerLabel} (now ${weakerScore} of 4), ` +
+      `agree the target before you start, ${judgeClause}`;
+
     const humanReview = risk === "moderate" || risk === "high";
     return {
       verdict: "Séance",
@@ -380,7 +413,7 @@ export function triage(input, options) {
       plain: "Prove it first",
       pulse,
       reasons,
-      nextStep: `Set a measurable test for ${weakerLabel} (currently ${weakerScore} of 4) and judge it by ${judgeByStr}.`,
+      nextStep,
       humanReview,
       weakest,
       pilot,

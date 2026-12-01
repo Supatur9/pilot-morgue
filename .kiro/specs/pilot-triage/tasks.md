@@ -39,32 +39,32 @@ Build Pilot Morgue as a static, single-page web application with a pure triage e
   - Confirm `npm test` passes
   - _Requirements: REQ-001, REQ-002, REQ-003, REQ-004, REQ-005, REQ-006_
 
-- [ ] 3. Write all seven property-based tests
-  - [ ] 3.1 Write P1 — Output Completeness in `test/engine.test.js`
+- [x] 3. Write all seven property-based tests
+  - [x] 3.1 Write P1 — Output Completeness in `test/engine.test.js`
     - Generate arbitrary valid pilot inputs; assert `verdict` is in the six-verdict set, `reasons.length >= 2`, `nextStep` is a non-empty string
     - **Property 1: Output Completeness**
     - **Validates: REQ-007**
-  - [ ] 3.2 Write P2 — Determinism in `test/engine.test.js`
+  - [x] 3.2 Write P2 — Determinism in `test/engine.test.js`
     - Call `triage()` twice with the same generated input and fixed `today`; assert identical `verdict`, `pulse`, and `humanReview`
     - **Property 2: Determinism**
     - **Validates: REQ-008**
-  - [ ] 3.3 Write P3 — Pulse Range and Monotonicity in `test/engine.test.js`
+  - [x] 3.3 Write P3 — Pulse Range and Monotonicity in `test/engine.test.js`
     - Assert `pulse` is in `[0, 100]` for all valid inputs; generate a pilot, increment one signal by 1 (capped at 4), assert new pulse `>=` original
     - **Property 3: Pulse Range and Monotonicity**
     - **Validates: REQ-009**
-  - [ ] 3.4 Write P4 — High Risk Controls Constraint in `test/engine.test.js`
+  - [x] 3.4 Write P4 — High Risk Controls Constraint in `test/engine.test.js`
     - Generate pilots with `risk = "high"` and `controls <= 1`; assert verdict is never `"Unleash"` and never `"Resurrect"`
     - **Property 4: High Risk Controls Constraint**
     - **Validates: REQ-010**
-  - [ ] 3.5 Write P5 — Human-Review Flag Correctness in `test/engine.test.js`
+  - [x] 3.5 Write P5 — Human-Review Flag Correctness in `test/engine.test.js`
     - Assert flag is `true` when `risk` is moderate or high; assert flag is `true` when verdict is Unleash or Bury; assert flag is `false` when `risk = "low"` and verdict is neither Unleash nor Bury
     - **Property 5: Human-Review Flag Correctness**
     - **Validates: REQ-011**
-  - [ ] 3.6 Write P6 — Unleash Stability in `test/engine.test.js`
+  - [x] 3.6 Write P6 — Unleash Stability in `test/engine.test.js`
     - Generate pilots that satisfy all Unleash conditions (`evidence >= 3`, `usage >= 3`, `controls >= 2`, `owner >= 2`, `data >= 2`) across all valid values of `risk`, `spend`, `months`, and `fit`; derive a variant with `evidence` and/or `usage` increased (each capped at 4); assert verdict remains `"Unleash"`
     - **Property 6: Unleash Stability**
     - **Validates: REQ-012**
-  - [ ] 3.7 Write P7 — Fault Tolerance in `test/engine.test.js`
+  - [x] 3.7 Write P7 — Fault Tolerance in `test/engine.test.js`
     - Use `fc.oneof` on each field combining valid values, `null`, `undefined`, out-of-range integers, strings, and arrays; also test `null` and `undefined` as the entire input, and explicitly test Symbol, BigInt, objects whose getters or valueOf throw, a missing `today` argument, and a missing options argument; wrap each call in `try/catch`; assert the catch block is never reached and the result is a valid triage result (not an error object)
     - **Property 7: Fault Tolerance**
     - **Validates: REQ-013**
