@@ -6,7 +6,7 @@ Build Pilot Morgue as a static, single-page web application with a pure triage e
 
 ## Tasks
 
-- [ ] 1. Create package.json and directory scaffolding
+- [x] 1. Create package.json and directory scaffolding
   - Create `package.json` with `{ "type": "module", "scripts": { "test": "node --test \"test/*.test.js\"" }, "devDependencies": { "fast-check": "^3.22.0" } }`
   - Create the directory tree: `index.html` (empty HTML shell), `css/styles.css` (empty), `js/engine.js` (empty exports), `js/storage.js` (empty exports), `js/samples.js` (empty exports), `js/ui.js` (empty), `test/engine.test.js` (empty test stub with one `test()` call), `test/data.test.js` (empty test stub with one `test()` call)
   - Run `npm install` to install fast-check
