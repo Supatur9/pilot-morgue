@@ -9,7 +9,7 @@ Pilot Morgue was built with **Kiro CLI 3.8.0** (the v3 agent, on the Kiro Free p
 - **How detailed those prompts were.** The session's prompts named files, function signatures, page ids, on-screen wording and layout, so much of the design detail came from the session and not from Kiro. In the review passes they also gave exact CSS values and some replacement lines for Kiro to apply, for example a CSS selector and a print rule in the task 9 fix and the pulse formula in the README. Kiro made the edits to the application files; the session did not edit those files itself.
 - **An earlier prototype made outside Kiro** was used only as the reference for the brief. Kiro was given the brief and the prompts, not the prototype's files.
 
-The commit history shows the order: steering, spec, spec corrections, hooks, then tasks 1 to 10 one at a time, with the review fixes labeled as such.
+The commit history shows the order: steering, spec, spec corrections, hooks, then tasks 1 to 10 one at a time, with the review fixes labeled as such, and three more fixes after the app was published.
 
 ## Steering: keeping the brand and privacy rules in every prompt
 
@@ -34,7 +34,13 @@ Two command hooks in `.kiro/hooks/` (command hooks cost no credits):
 - `test-on-engine-change` runs `npm test` when the engine, storage, samples or tests are saved.
 - `brand-check` runs `brand-check.mjs` when the page, scripts, styles or README are saved. It flags name casing, claims words, unsafe DOM sinks, outside resources and network calls, localStorage outside its module, and a missing footer sentence.
 
-Kiro's session logs record 47 hook runs (28 brand checks, 19 test runs), all completed. They did not record a violation in the app's own files, so the hooks acted as a standing guard rather than catching a live mistake. The checker's catches came from Kiro's own test of it with planted violations. One limit: the hooks run on Kiro's file writes, and task 9 and the last review fixes were applied with a script, so they did not fire then. The same tests and brand check were run by the driving session before every commit that contained code.
+Kiro's session logs record 59 hook runs (38 brand checks, 21 test runs), all completed: 47 of them during the ten tasks, and 12 during the fixes described below. They did not record a violation in the app's own files, so the hooks acted as a standing guard rather than catching a live mistake. The checker's catches came from Kiro's own test of it with planted violations. One limit: the hooks run on Kiro's file writes, and task 9 and the last review fixes were applied with a script, so they did not fire then. The three later fixes used Kiro's own file tools, and the hooks fired. The same tests and brand check were run by the driving session before every commit that contained code.
+
+## Three fixes after the app was published
+
+Testing the live app turned up three problems: the one-page brief opened scrolled to the bottom in a short window, signals tied with the two weakest went unmentioned, and the empty-yard message sat on the chapel's steeple. The driving session wrote the prompts here too. This time it described the problems and what had to be true, and left most of the how to Kiro, asking only that the tie wording be a small tested function.
+
+Kiro's first pass got the tie sentence right. Measured in Chrome, the other two were still wrong: the brief still opened at the bottom, and the message had moved below the screen on a phone. A second prompt gave Kiro those measurements and it fixed both. A third joined the tied names with "and" and covered short windows. Kiro added four tests, so there are 78. The three prompts cost about 3.3 credits. One small limit is left: in a window 1280 by 500, the second line of the empty-yard message is cut by a few pixels.
 
 ## Property-based testing
 
