@@ -13,19 +13,19 @@ Build Pilot Morgue as a static, single-page web application with a pure triage e
   - Confirm `npm test` passes against the empty test stub
   - _Requirements: REQ-006_
 
-- [ ] 2. Implement the triage engine
-  - [ ] 2.1 Implement `normalize(input)` in `js/engine.js`
+- [x] 2. Implement the triage engine
+  - [x] 2.1 Implement `normalize(input)` in `js/engine.js`
     - Trim and truncate `name` to 80 chars; non-string name becomes `"Unnamed pilot"`; default empty/missing to `"Unnamed pilot"`
     - Parse `months` via `Number()`; default `NaN` to 0; `Math.round()`; clamp to `[0, 60]`
     - Default unknown `risk` to `"high"`; default unknown `spend` to `"over"`
     - Parse each signal via `Number()`; default `NaN` to 0; `Math.round()`; clamp to `[0, 4]`
     - Wrap entire body in `try/catch`; catch block returns the safe default pilot (`{ name: "Unnamed pilot", months: 0, risk: "high", spend: "over", owner: 0, evidence: 0, usage: 0, data: 0, controls: 0, fit: 0 }`) so junk input (null, undefined, circular refs, Symbols, BigInts, getters that throw) never throws
     - _Requirements: REQ-006, REQ-013_
-  - [ ] 2.2 Implement `computePulse(pilot)` in `js/engine.js`
+  - [x] 2.2 Implement `computePulse(pilot)` in `js/engine.js`
     - `pulse = Math.round(100 * (owner + 2*evidence + 2*usage + data + controls + fit) / 32)`
     - Return an integer in `[0, 100]`
     - _Requirements: REQ-001_
-  - [ ] 2.3 Implement `triage(input, options)` in `js/engine.js`
+  - [x] 2.3 Implement `triage(input, options)` in `js/engine.js`
     - `options` is optional; destructure `today` from it, defaulting to `undefined` when options is absent
     - Call `normalize()` then `computePulse()` before rule evaluation
     - Apply six rules in fixed order: Bury → Exorcise → Embalm → Unleash → Resurrect → Séance
