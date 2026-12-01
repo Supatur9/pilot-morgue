@@ -327,7 +327,10 @@ function setupBriefDialog() {
   btnBrief.addEventListener('click', () => {
     renderBrief(state, today());
     dialog.showModal();
-    if (btnPrint) btnPrint.focus();
+    // Focus the dialog itself so the reader sees the top of the brief first.
+    // Tab still reaches Print and Close because they are in the natural tab order.
+    dialog.scrollTop = 0;
+    dialog.focus();
   });
 
   if (btnPrint) {

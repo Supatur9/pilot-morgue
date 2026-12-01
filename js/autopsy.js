@@ -8,6 +8,39 @@ import { beatPath } from './stones.js';
 // Internal helpers
 // ---------------------------------------------------------------------------
 
+/**
+ * Returns a plain sentence naming any signals tied with the two marked weakest,
+ * or an empty string when there is no tie.
+ *
+ * Pure function: no DOM access, exported for testing.
+ *
+ * @param {Record<string,number>} pilot   - pilot object with signal scores
+ * @param {string[]}              weakest - exactly two signal keys
+ * @param {Array<{key:string,label:string}>} signals - full signal list
+ * @returns {string}
+ */
+export function tieNote(pilot, weakest, signals) {
+  if (!weakest || weakest.length < 2) return '';
+  const w = new Set(weakest);
+  // The threshold score is the higher of the two weakest scores
+  // (ties must match the weakest score, i.e. equal to the lower boundary).
+  // Engine picks the two lowest; a tie means another signal shares the same
+  // score as the second-weakest (or both weakest share the same score and
+  // another does too). We define "tied" as: score equals max(weakest scores)
+  // and the signal is not already in weakest.
+  const weakScores = weakest.map(k => pilot[k] ?? 0);
+  const threshold  = Math.max(...weakScores);
+  const tied = signals.filter(s => !w.has(s.key) && (pilot[s.key] ?? 0) === threshold);
+  if (tied.length === 0) return '';
+  const labels = tied.map(s => s.label);
+  const names = labels.length > 1
+    ? labels.slice(0, -1).join(', ') + ' and ' + labels[labels.length - 1]
+    : labels[0];
+  const score = threshold;
+  const plural = tied.length === 1 ? 'is' : 'are';
+  return `${names} ${plural} also scored ${score} of 4.`;
+}
+
 /** Map verdict id to CSS class, stripping accents (Séance → v-seance). */
 function verdictClass(id) {
   return 'v-' + id.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -173,6 +206,15 @@ export function openAutopsy(dialog, stored, result, returnFocusTo) {
     row.appendChild(val);
 
     bodyEl.appendChild(row);
+  }
+
+  // Tie note: when signals outside the two weakest share the same score
+  const note = tieNote(pilot, weakest, SIGNALS);
+  if (note) {
+    const tieP = document.createElement('p');
+    tieP.className = 'tie-note';
+    tieP.textContent = note;
+    bodyEl.appendChild(tieP);
   }
 
   // ---- File ----
