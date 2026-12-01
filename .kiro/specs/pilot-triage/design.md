@@ -30,7 +30,7 @@ graph TD
     DOM <--> UI
 ```
 
-**Module dependency rule (REQ-006):** `engine.js` imports nothing. `storage.js` imports nothing. `samples.js` imports `engine.js` to pre-compute results at module load. `ui.js` imports all three. No module imports `ui.js`. The test file imports `engine.js` only.
+**Module dependency rule (REQ-006):** `engine.js` imports nothing. `storage.js` imports nothing. `samples.js` holds pilot data only and imports nothing. `ui.js` imports all three. No module imports `ui.js`. The test file imports `engine.js` and `samples.js`.
 
 ### File Layout
 
@@ -45,24 +45,25 @@ pilot-morgue/
 │   ├── samples.js          # Six sample StoredPilot objects (REQ-022)
 │   └── ui.js               # Main interface layer: render, events, dialogs
 ├── test/
-│   └── engine.test.js      # Property-based tests: fast-check + node:test (REQ-007–REQ-013)
-├── package.json            # scripts: { "test": "node --test test/engine.test.js" }
+│   ├── engine.test.js      # Engine property-based tests (REQ-007–REQ-013)
+│   └── data.test.js        # Storage and sample data tests (REQ-022, REQ-027–REQ-028)
+├── package.json            # scripts: { "test": "node --test \"test/*.test.js\"" }
 ├── README.md
 └── LICENSE
 ```
 
 ### Verdict Color Palette
 
-Each verdict is assigned a distinct CSS custom property. Colors are dark, desaturated, and moonlit-graveyard-appropriate (REQ-017 AC2). Color is never the only cue — the verdict text label is always present.
+Each verdict is assigned a distinct CSS custom property. Colors are chosen to be clearly distinguishable from each other on a near-black night background and achieve at least 3:1 contrast against it (REQ-017 AC2). Color is never the only cue — the verdict text label is always present.
 
 ```css
 :root {
-  --color-bury:      #7a2a2a;  /* muted crimson — Stop it         */
-  --color-exorcise:  #7a5a1a;  /* muted amber — Govern it first   */
-  --color-embalm:    #2a5a5a;  /* muted teal-grey — Pause it      */
-  --color-seance:    #4a2a6a;  /* muted violet — Prove it first   */
-  --color-resurrect: #6a5a1a;  /* muted gold — Improve it         */
-  --color-unleash:   #2a5a2a;  /* muted forest green — Scale it   */
+  --color-bury:      #c9c4b8;  /* bone-white/ash — Stop it         */
+  --color-exorcise:  #ff5c5c;  /* red — Govern it first            */
+  --color-embalm:    #6fb7ff;  /* ice blue — Pause it              */
+  --color-seance:    #c38bff;  /* violet — Prove it first          */
+  --color-resurrect: #ffb84d;  /* amber — Improve it               */
+  --color-unleash:   #5dff9b;  /* green — Scale it                 */
 }
 
 .verdict-bury      { --verdict-color: var(--color-bury);      }
@@ -79,6 +80,31 @@ Each verdict is assigned a distinct CSS custom property. Colors are dark, desatu
 ```
 
 The CSS class name is derived from the verdict string lowercased with the accent stripped (`Séance` → `seance`).
+
+---
+
+## Visual Direction
+
+The page is one full-width night scene, not a card grid floating in a void.
+
+**Scene structure (top to bottom):**
+
+A large glowing moon sits high behind drifting fog layers rendered as animated SVG ellipses. Below the moon, bare tree silhouettes and a low hill line are drawn as inline SVG paths in the page background. An iron fence runs across the front of the scene, also inline SVG. The ground is a band of dark earth tones at the bottom of the viewport.
+
+**Tombstone cards** stand in the earth, each at a small tilt derived from its `id` (e.g., `tiltDeg = ((id.charCodeAt(0) % 7) - 3) * 1.5`). Card tops are rounded or pointed. Each stone shows:
+- The pilot name carved in serif capitals (system serif stack).
+- The verdict label as a glowing epitaph line in the verdict color.
+- The heartbeat line across the face of the stone.
+- Pulse number in small sans text below the heartbeat.
+- Sample badge and human-review flag when applicable.
+
+**Legend:** A row of six verdict icons with counts (e.g., "Bury — Stop it (2)") doubles as the visual key. It sits above or below the graveyard and uses the same verdict colors.
+
+**Fonts:** System serif (`Georgia, 'Times New Roman', serif`) for carved names; system sans (`system-ui, sans-serif`) for all other text.
+
+**Fog and stars:** Drifting fog SVG animation and CSS star-field stop completely under `prefers-reduced-motion: reduce`.
+
+**All art** is CSS or inline SVG defined in the repo. No images from external hosts. No web fonts.
 
 ---
 
@@ -104,11 +130,11 @@ export function normalize(input) { ... }
 export function computePulse(pilot) { ... }
 
 /**
- * @param {RawInput}            input
- * @param {{ today: string }}   options  — ISO date string, e.g. "2026-12-01"
+ * @param {RawInput}                      input
+ * @param {{ today?: string }}            [options]  — ISO date string, e.g. "2026-12-01"; optional
  * @returns {TriageResult}
  */
-export function triage(input, { today }) { ... }
+export function triage(input, options) { ... }
 ```
 
 **Responsibilities:**
@@ -156,7 +182,7 @@ export function setSaveErrorHandler(fn) { ... }
 
 ### Component 3: Sample Pilots (`js/samples.js`)
 
-**Purpose:** Provides the six built-in fictional pilot records, one per verdict. Imports `engine.js` to pre-compute each sample's `TriageResult` at module load time.
+**Purpose:** Provides the six built-in fictional pilot records, one per verdict. Holds pilot data only and imports nothing — it does not call the triage engine.
 
 **Interface:**
 
@@ -173,19 +199,21 @@ export function getSamples() { ... }
 - Provide exactly one sample per verdict: Bury, Exorcise, Embalm, Séance, Resurrect, Unleash (REQ-022 AC1)
 - Use stable string IDs (not random UUIDs) so re-loading the page produces the same records
 - Set `isSample: true` on every record (REQ-022 AC3)
+- Use short, funny, spooky pilot names with no "ROI" and no real brand names; set `admittedOn` to a fixed date
 
 ### Component 4: Interface Layer (`js/ui.js`)
 
 **Purpose:** Renders the DOM, handles all user events, manages dialog open/close, and coordinates storage reads and writes. Never executes triage logic directly — always calls `triage()` from `engine.js` (REQ-006 AC3).
 
 **Responsibilities:**
-- Bootstrap: read `localStorage`; if empty, seed with samples; render graveyard (REQ-022 AC2)
-- Render one tombstone `<button>` per `StoredPilot` (REQ-017)
+- Bootstrap: call `load()`; if result is `null` (key absent, first visit), seed with samples and save; render graveyard (REQ-022 AC2)
+- Render one tombstone `<button>` per `StoredPilot`, computing `triage(pilot, { today: admittedOn })` at render time (REQ-017)
 - Apply verdict color class and heartbeat animation to each card (REQ-017 AC2, REQ-018)
+- Animate all cards on first page load, one after another; animate newly admitted cards (REQ-019)
 - Open Autopsy Panel `<dialog>` on card activation; close on Escape or close button (REQ-020)
-- Open Admit Form `<dialog>` on "Add pilot" or "Edit" actions (REQ-016)
-- Validate and submit the Admit Form; call `triage()` and persist result (REQ-015, REQ-021)
-- Confirm before deleting a pilot (REQ-021 AC2)
+- Open Admit Form `<dialog>` on "Admit a pilot" action from the yard toolbar (REQ-021)
+- Validate and submit the Admit Form; call `triage()` and persist result (REQ-015)
+- Render yard toolbar with "Admit a pilot", "Load samples", "Clear the yard", and "Show the brief" (REQ-021)
 - Escape all user text via `textContent` (REQ-029)
 - Show non-blocking toast on `localStorage` write failure (REQ-028 AC3)
 - Render `#print-brief` table from in-memory pilot list (REQ-023)
@@ -247,13 +275,15 @@ export function getSamples() { ... }
  */
 
 /**
- * StoredPilot — a Pilot augmented with identity, sample flag, and cached triage result.
+ * StoredPilot — a Pilot augmented with identity, sample flag, and admission date.
  * This is the shape written to and read from localStorage.
+ * triage(pilot, { today: admittedOn }) is computed at render time — the result is never cached.
  *
- * @typedef {Pilot & Object} StoredPilot
- * @property {string}       id        — UUID v4 for user pilots; stable string constant for samples
- * @property {boolean}      isSample  — true for the six built-in sample pilots (REQ-022)
- * @property {TriageResult} result    — the most-recent triage result for this pilot
+ * @typedef {Object} StoredPilot
+ * @property {string}   id          — UUID v4 for user pilots; stable string constant for samples
+ * @property {boolean}  isSample    — true for the six built-in sample pilots (REQ-022)
+ * @property {string}   admittedOn  — the user's local YYYY-MM-DD date when the record was created
+ * @property {Pilot}    pilot       — the normalized pilot data
  */
 ```
 
@@ -262,7 +292,7 @@ export function getSamples() { ... }
 | Field | Rule |
 |-------|------|
 | `name` | Trimmed; truncated to 80 chars; empty → `"Unnamed pilot"` |
-| `months` | `Number(x)`; `NaN → 0`; clamped to `[0, 60]` |
+| `months` | `Number(x)`; `NaN → 0`; `Math.round()`; clamped to `[0, 60]` |
 | `risk` | If not `"low"` / `"moderate"` / `"high"` → `"high"` (missing info is never safe) |
 | `spend` | If not `"under"` / `"on"` / `"over"` → `"over"` (missing info is never safe) |
 | `owner`, `evidence`, `usage`, `data`, `controls`, `fit` | `Number(x)`; `NaN → 0`; `Math.round()`; clamped to `[0, 4]` |
@@ -275,7 +305,7 @@ export function getSamples() { ... }
 
 Accepts any value. Returns a `Pilot` with every field valid and in range. Wraps the entire body in `try/catch` to satisfy REQ-013: junk input (null, undefined, wrong types, circular references) must never throw.
 
-**Defaulting rationale:** Unknown `risk` → `"high"` and unknown `spend` → `"over"` because missing information is never treated as safe.
+**Defaulting rationale:** Unknown `risk` → `"high"` and unknown `spend` → `"over"` because missing information is never treated as safe. `months` is rounded before clamping. The `catch` block returns the safe default pilot: `{ name: "Unnamed pilot", months: 0, risk: "high", spend: "over", owner: 0, evidence: 0, usage: 0, data: 0, controls: 0, fit: 0 }`. A non-string name becomes `"Unnamed pilot"`.
 
 ### `computePulse(pilot)` — REQ-001
 
@@ -316,10 +346,18 @@ humanReview = (risk === "moderate" || risk === "high") || (verdict === "Unleash"
 **Séance next-step date:**
 
 ```js
-const judgeBy = new Date(today);
-judgeBy.setDate(judgeBy.getDate() + 30);
-const judgeByISO = judgeBy.toISOString().slice(0, 10);
-// nextStep string includes judgeByISO
+// Use UTC math to avoid daylight-saving shift bugs.
+// If today is not a valid YYYY-MM-DD string, say "30 days from admission" instead.
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+let judgeByStr;
+if (typeof today === "string" && ISO_DATE.test(today) && !isNaN(Date.parse(today))) {
+  const judgeBy = new Date(today);
+  judgeBy.setUTCDate(judgeBy.getUTCDate() + 30);
+  judgeByStr = judgeBy.toISOString().slice(0, 10);
+} else {
+  judgeByStr = "30 days from admission";
+}
+// nextStep string includes judgeByStr
 ```
 
 ---
@@ -334,7 +372,11 @@ const STORAGE_KEY = "pilotmorgue_v1";
 export function load() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
+    if (raw === null) return null;           // key does not exist — first visit
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];   // corrupt — treat as empty
+    // Drop entries missing required fields; normalize the rest
+    return parsed.filter(isValidStoredPilot).map(normalizeStoredPilot);
   } catch {
     return [];
   }
@@ -352,7 +394,7 @@ let _errorHandler = null;
 export function setSaveErrorHandler(fn) { _errorHandler = fn; }
 ```
 
-`setSaveErrorHandler` keeps `storage.js` free of DOM imports. `ui.js` calls it at startup with a function that shows a non-blocking toast.
+`load()` returns `null` when the key is absent (first visit), `[]` on parse errors or when every entry is invalid, and the filtered-and-normalized array otherwise. The UI uses `null` to distinguish first visit (seed samples) from an intentionally empty list (after "Clear the yard"). `setSaveErrorHandler` keeps `storage.js` free of DOM imports.
 
 ---
 
@@ -442,7 +484,7 @@ Assertions:
 
 **Formal statement:** For all pilot inputs `i` such that `triage(i, ...).verdict === "Unleash"`, and for all `i′` derived from `i` by increasing `evidence` and/or `usage` (each capped at 4), `triage(i′, ...).verdict === "Unleash"`.
 
-**fast-check strategy:** Generate pilots that already satisfy all Unleash conditions (`evidence >= 3`, `usage >= 3`, `controls >= 2`, `owner >= 2`, `data >= 2`). Chain to generate `newEvidence >= evidence` and `newUsage >= usage`, each capped at 4. Assert the modified pilot's verdict is still `"Unleash"`.
+**fast-check strategy:** Generate pilots that already satisfy all Unleash conditions (`evidence >= 3`, `usage >= 3`, `controls >= 2`, `owner >= 2`, `data >= 2`) across all valid values of `risk`, `spend`, `months`, and `fit`. Chain to generate `newEvidence >= evidence` and `newUsage >= usage`, each capped at 4. Assert the modified pilot's verdict is still `"Unleash"`.
 
 ### Property 7: Fault Tolerance
 
@@ -450,7 +492,7 @@ Assertions:
 
 **Formal statement:** For all arbitrary inputs (including null, undefined, negative numbers, strings, arrays, objects with wrong types), `triage(input, { today: "2026-11-01" })` does not throw.
 
-**fast-check strategy:** Use `fc.oneof` for each field combining valid values, `null`, `undefined`, out-of-range integers, strings, and arrays. Also test `fc.constant(null)` and `fc.constant(undefined)` as the entire input. Wrap the call in `try/catch`; assert the catch block is never reached.
+**fast-check strategy:** Use `fc.oneof` for each field combining valid values, `null`, `undefined`, out-of-range integers, strings, and arrays. Also test `fc.constant(null)` and `fc.constant(undefined)` as the entire input, and explicitly test Symbol values, BigInt values, objects whose getters or valueOf throw, a missing `today` argument, and a missing options argument. Wrap the call in `try/catch`; assert the catch block is never reached.
 
 ---
 
@@ -458,7 +500,12 @@ Assertions:
 
 ### Unit Testing Approach
 
-The seven property-based tests in `test/engine.test.js` cover all seven required properties (REQ-007 through REQ-013). Each test is registered with `node:test`'s `test()` function and uses `fc.assert(fc.property(...))` from fast-check.
+Tests live in two files:
+
+- `test/engine.test.js` — the seven property-based tests covering all seven required properties (REQ-007 through REQ-013).
+- `test/data.test.js` — storage tests using a fake `localStorage` including one that throws; asserts the six samples yield six different verdicts; asserts no user-facing string contains "ROI" or "savings".
+
+Each test is registered with `node:test`'s `test()` function and uses `fc.assert(fc.property(...))` from fast-check.
 
 fast-check runs 100 generated examples per property by default. For P7 (fault tolerance) and P1 (completeness) the count can be raised to 1000 via `{ numRuns: 1000 }` to increase confidence.
 
@@ -498,7 +545,7 @@ The graveyard is a CSS Grid container (`#graveyard`) holding one tombstone card 
 }
 ```
 
-`ui.js` calls `triage(pilot, { today: new Date().toISOString().slice(0, 10) })` at render time, stores the result on the `StoredPilot`, then passes it to the card renderer.
+`ui.js` calls `triage(storedPilot.pilot, { today: storedPilot.admittedOn })` at render time and passes the result to the card renderer. The result is never cached in `StoredPilot`; recomputing on each render ensures the judge-by date is always relative to admission and never drifts.
 
 ### Tombstone Card Structure
 
@@ -507,7 +554,7 @@ Each card is a `<button>` element (REQ-025 AC1). Clicking it opens the Autopsy P
 ```html
 <button
   class="tombstone verdict-bury"
-  aria-label="Pilot: Necrodata Analytics — Verdict: Bury — Stop it"
+  aria-label="Pilot: Tombstone Transcriber — Verdict: Bury — Stop it"
   data-id="<uuid>"
 >
   <span class="tombstone__badge sample-badge" aria-label="Sample data">Sample</span>
@@ -516,7 +563,7 @@ Each card is a `<button>` element (REQ-025 AC1). Clicking it opens the Autopsy P
   <span class="tombstone__review-flag" aria-label="Flagged for human review">⚑</span>
   <!-- shown only when humanReview === true -->
 
-  <span class="tombstone__name">Necrodata Analytics</span>
+  <span class="tombstone__name">Tombstone Transcriber</span>
   <span class="tombstone__verdict">Bury — Stop it</span>
 
   <span class="tombstone__pulse-number" aria-label="Pulse: 12">12</span>
@@ -560,18 +607,17 @@ svg.style.setProperty("--hb-duration", `${duration}s`);
 }
 ```
 
-Cards already on screen at page load receive a `.no-entry-anim` class before initial render to suppress the animation for pre-existing content.
+On first page load, all cards animate in one after another using an `animation-delay` staggered by index. Newly admitted cards also animate in. There is no `.no-entry-anim` class.
 
 ### Autopsy Panel (REQ-020)
 
-Implemented as a native `<dialog>` element. Native `<dialog>` handles Escape-key close (REQ-016 AC2, REQ-020 AC6) and keyboard trap (REQ-016 AC3) automatically.
+Implemented as a native `<dialog>` element. Native `<dialog>` handles Escape-key close (REQ-020 AC4) and keyboard trap automatically.
 
 ```html
 <dialog id="autopsy-panel" role="dialog" aria-labelledby="autopsy-pilot-name" aria-modal="true">
   <h2 id="autopsy-pilot-name"><!-- set via textContent --></h2>
   <!-- all inputs and triage result fields populated via textContent -->
-  <button id="autopsy-edit">Edit</button>
-  <button id="autopsy-delete">Delete</button>
+  <!-- labeled meter per signal score -->
   <button id="autopsy-close" aria-label="Close">✕</button>
 </dialog>
 ```
@@ -582,11 +628,11 @@ All text inserted into the panel uses `element.textContent = value` — never `i
 
 ### Admit Form (REQ-014, REQ-016)
 
-Lives inside a second `<dialog>`. Contains all fields from REQ-014 (name, months, risk, spend, six signal range inputs). Edit mode pre-populates all fields via `.value =` assignments. On submit, `triage()` is re-run and the result is persisted and rendered (REQ-021 AC1).
+Lives inside a second `<dialog>`. Contains all fields from REQ-014 (name, months, risk, spend, and six range sliders for signals 0–4, each showing current score and plain meaning: 0 = none, 1 = weak, 2 = partial, 3 = good, 4 = strong). On submit, `triage()` is run and the result is rendered (REQ-015).
 
 ### One-Page Brief (REQ-023)
 
-Hidden in normal view; shown only under `@media print`. Rendered as `<table id="print-brief">` by `ui.js`. Columns: Pilot Name, Verdict, Pulse, Next Step. Sample rows include `"(Sample)"` appended via `textContent` in the name cell.
+Hidden in normal view; visible on screen via "Show the brief" and printed via `@media print`. Rendered as `<table id="print-brief">` by `ui.js`. Columns: Pilot, Verdict (spooky name and plain meaning), Pulse, Human review, Next step. Sample rows include `"(Sample)"` appended via `textContent` in the name cell. The printed output also includes the current date, the disclaimer, and the footer sentence. Layout fits one page for up to 12 pilots.
 
 ```css
 #print-brief { display: none; }
@@ -614,14 +660,14 @@ Hidden in normal view; shown only under `@media print`. Rendered as `<table id="
 Each tombstone is a `<button>` with `aria-label` including pilot name and verdict:
 
 ```html
-<button aria-label="Pilot: Wraith Analytics — Verdict: Séance — Prove it first" ...>
+<button aria-label="Pilot: Specter Scheduler — Verdict: Séance — Prove it first" ...>
 ```
 
 ### Autopsy Dialog Semantics
 
 ```html
 <dialog role="dialog" aria-labelledby="autopsy-pilot-name" aria-modal="true">
-  <h2 id="autopsy-pilot-name">Wraith Analytics</h2>
+  <h2 id="autopsy-pilot-name">Specter Scheduler</h2>
 ```
 
 `aria-modal="true"` signals assistive technology that content behind the dialog is inert. `aria-labelledby` points to the pilot name heading so the dialog is announced meaningfully.
@@ -650,25 +696,25 @@ No element has a fixed width wider than 360 px. Dialogs use `max-width: calc(100
 
 ## Sample Pilot Data
 
-Six fictional sample pilots ship in `js/samples.js`, one per verdict (REQ-022). Each has `isSample: true` and a stable string ID.
+Six fictional sample pilots ship in `js/samples.js`, one per verdict (REQ-022). Each has `isSample: true`, a stable string ID, and an `admittedOn` date. Names are short, funny, and spooky — no "ROI" and no real brand names.
 
 | # | Name | months | risk | spend | owner | evidence | usage | data | controls | fit | Expected Verdict |
 |---|------|--------|------|-------|-------|----------|-------|------|----------|-----|-----------------|
-| 1 | Necrodata Analytics | 18 | low | under | 1 | 1 | 0 | 2 | 2 | 1 | **Bury** |
-| 2 | Phantom Governance Co. | 6 | high | on | 2 | 2 | 2 | 2 | 1 | 2 | **Exorcise** |
-| 3 | Grave Expense Ltd. | 4 | low | over | 1 | 1 | 1 | 2 | 2 | 2 | **Embalm** |
-| 4 | Specter Signal Inc. | 5 | low | on | 1 | 1 | 1 | 1 | 2 | 2 | **Séance** |
-| 5 | Zombie ROI Partners | 7 | low | on | 2 | 2 | 1 | 1 | 2 | 2 | **Resurrect** |
-| 6 | Wraith Momentum Corp. | 10 | low | on | 3 | 3 | 3 | 3 | 2 | 3 | **Unleash** |
+| 1 | Tombstone Transcriber | 18 | low | under | 1 | 1 | 0 | 2 | 2 | 1 | **Bury** |
+| 2 | Phantom Compliance Bot | 6 | high | on | 2 | 2 | 2 | 2 | 1 | 2 | **Exorcise** |
+| 3 | Grave Budget Tracker | 4 | low | over | 1 | 1 | 1 | 2 | 2 | 2 | **Embalm** |
+| 4 | Specter Scheduler | 5 | low | on | 1 | 1 | 1 | 1 | 2 | 2 | **Séance** |
+| 5 | Invoice Whisperer | 7 | low | on | 2 | 2 | 1 | 1 | 2 | 2 | **Resurrect** |
+| 6 | Midnight Momentum | 10 | low | on | 3 | 3 | 3 | 3 | 2 | 3 | **Unleash** |
 
 **Verification walkthrough:**
 
-1. **Necrodata Analytics** → `evidence=1 ≤ 1`, `usage=0 ≤ 1`, `months=18 ≥ 9` → **Bury** ✓
-2. **Phantom Governance Co.** → Bury? No (`evidence=2 > 1`). `risk=high`, `controls=1 ≤ 1` → **Exorcise** ✓
-3. **Grave Expense Ltd.** → Bury? `evidence=1 ≤ 1`, `usage=1 ≤ 1`, but `months=4 < 9` and `fit=2 > 1` → no. Exorcise? No (`risk=low`). Embalm? `spend=over`, `evidence=1 < 2`, `usage=1 < 2` → **Embalm** ✓
-4. **Specter Signal Inc.** → Bury? `months=5 < 9` and `fit=2 > 1` → no. Exorcise? No (`risk=low`). Embalm? `fit=2 > 1` → no; `spend=on` → no. Unleash? `evidence=1 < 3` → no. Resurrect? `evidence=1 < 2` and `usage=1 < 2` → no. → **Séance** ✓
-5. **Zombie ROI Partners** → Bury? No (`evidence=2 > 1`). Exorcise? No. Embalm? `fit=2 > 1` → no. Unleash? `usage=1 < 3` → no. Resurrect? `evidence=2 ≥ 2` → **Resurrect** ✓
-6. **Wraith Momentum Corp.** → Bury? No (`evidence=3 > 1`). Exorcise? No (`risk=low`). Embalm? `fit=3 > 1` → no. Unleash? `evidence=3 ≥ 3`, `usage=3 ≥ 3`, `controls=2 ≥ 2`, `owner=3 ≥ 2`, `data=3 ≥ 2` → **Unleash** ✓
+1. **Tombstone Transcriber** → `evidence=1 ≤ 1`, `usage=0 ≤ 1`, `months=18 ≥ 9` → **Bury** ✓
+2. **Phantom Compliance Bot** → Bury? No (`evidence=2 > 1`). `risk=high`, `controls=1 ≤ 1` → **Exorcise** ✓
+3. **Grave Budget Tracker** → Bury? `evidence=1 ≤ 1`, `usage=1 ≤ 1`, but `months=4 < 9` and `fit=2 > 1` → no. Exorcise? No (`risk=low`). Embalm? `spend=over`, `evidence=1 < 2`, `usage=1 < 2` → **Embalm** ✓
+4. **Specter Scheduler** → Bury? `months=5 < 9` and `fit=2 > 1` → no. Exorcise? No (`risk=low`). Embalm? `fit=2 > 1` → no; `spend=on` → no. Unleash? `evidence=1 < 3` → no. Resurrect? `evidence=1 < 2` and `usage=1 < 2` → no. → **Séance** ✓
+5. **Invoice Whisperer** → Bury? No (`evidence=2 > 1`). Exorcise? No. Embalm? `fit=2 > 1` → no. Unleash? `usage=1 < 3` → no. Resurrect? `evidence=2 ≥ 2` → **Resurrect** ✓
+6. **Midnight Momentum** → Bury? No (`evidence=3 > 1`). Exorcise? No (`risk=low`). Embalm? `fit=3 > 1` → no. Unleash? `evidence=3 ≥ 3`, `usage=3 ≥ 3`, `controls=2 ≥ 2`, `owner=3 ≥ 2`, `data=3 ≥ 2` → **Unleash** ✓
 
 ---
 
@@ -681,7 +727,6 @@ Six fictional sample pilots ship in `js/samples.js`, one per verdict (REQ-022). 
 | `triage` called with junk input | `normalize()` sanitizes all fields; engine returns a valid `TriageResult` without throwing (REQ-013) |
 | Form submitted with empty name | Inline error shown via `textContent`; form not submitted (REQ-015 AC1) |
 | Form submitted with out-of-range months | Inline error; not submitted (REQ-015 AC2) |
-| Delete on any pilot | Confirmation prompt before removal (REQ-021 AC2) |
 
 ---
 
@@ -694,12 +739,4 @@ Six fictional sample pilots ship in `js/samples.js`, one per verdict (REQ-022). 
 
 No runtime dependencies. No build step. No bundler. The browser loads all JS as native ES modules via `<script type="module">` in `index.html`.
 
----
 
-## Config
-
-This spec uses the design-first workflow.
-
-```json
-{"specId": "8d414b0b-09eb-43fe-9f39-7debf7c49d5b", "workflowType": "design-first", "specType": "feature"}
-```

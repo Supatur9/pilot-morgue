@@ -18,9 +18,9 @@ Pilot Morgue is a static, single-page web application by deepmoat.ai that triage
 - **Tombstone_Card**: A card in the graveyard grid that represents one pilot. Its color encodes the verdict. It includes the pilot name, pulse heartbeat line, verdict label, and human-review indicator.
 - **Heartbeat_Line**: An animated SVG polyline on each Tombstone_Card that encodes pulse via amplitude and speed. The Bury verdict always renders a flatline.
 - **Admit_Form**: The form used to add or edit a pilot record. Rendered inside a native `<dialog>` element.
-- **Autopsy_Panel**: The detail view for a single pilot. Shows all inputs, the full triage result (pulse, verdict, reasons, next step, human-review flag), and edit/delete controls.
+- **Autopsy_Panel**: The detail view for a single pilot. Shows all inputs, the full triage result (pulse, verdict, reasons, next step, human-review flag), and a labeled meter per signal score.
 - **Sample_Pilot**: One of six fictional pilot records shipped with the app, one per verdict. Carries a visible "Sample" badge and cannot be permanently deleted without user confirmation.
-- **One_Page_Brief**: A print-optimized table of all pilots showing name, verdict, pulse, and next step, rendered via `@media print`.
+- **One_Page_Brief**: A print-optimized table of all pilots showing Pilot, Verdict (spooky name and plain meaning), Pulse, Human review, and Next step, plus the current date, the disclaimer, and the footer. Fits one page for up to 12 pilots.
 - **localStorage_Store**: The single `localStorage` key under which all pilot records (samples and user-created) are persisted. Access is always wrapped in `try/catch`.
 
 ---
@@ -36,7 +36,7 @@ Pilot Morgue is a static, single-page web application by deepmoat.ai that triage
 1. THE Triage_Engine SHALL compute Pulse as the weighted mean of the six signals, where `evidence` and `usage` each carry weight 2 and all other signals carry weight 1, mapping the result to the range 0–100.
 2. WHEN all six signals are 0, THE Triage_Engine SHALL return a Pulse of 0.
 3. WHEN all six signals are 4, THE Triage_Engine SHALL return a Pulse of 100.
-4. THE Triage_Engine SHALL return a Pulse that is an integer or one decimal place value within the closed interval [0, 100].
+4. THE Triage_Engine SHALL return a Pulse that is an integer within the closed interval [0, 100].
 5. WHEN a signal value increases and all other inputs remain constant, THE Triage_Engine SHALL return a Pulse that is greater than or equal to the previous Pulse.
 
 ---
@@ -78,7 +78,7 @@ Pilot Morgue is a static, single-page web application by deepmoat.ai that triage
 #### Acceptance Criteria
 
 1. THE Triage_Engine SHALL produce exactly one Next_Step per pilot record.
-2. WHEN verdict is Séance, THE Triage_Engine SHALL include in the Next_Step a measurable test to run and a prompt to set a date to judge it.
+2. WHEN verdict is Séance, THE Triage_Engine SHALL include in the Next_Step one measurable test to run and the judge-by date (today + 30 days, computed with UTC math); if `today` is not a valid YYYY-MM-DD string, the Next_Step SHALL say "30 days from admission" in place of a date.
 3. THE Triage_Engine SHALL express the Next_Step as a single actionable sentence.
 4. THE Triage_Engine SHALL NOT present the Next_Step as a final decision; the Next_Step SHALL be framed as a starting point for a human decision.
 
@@ -175,7 +175,7 @@ Pilot Morgue is a static, single-page web application by deepmoat.ai that triage
 
 #### Acceptance Criteria
 
-1. THE Test_Suite SHALL include a property-based test that finds inputs producing the Unleash verdict, then generates a variant with `evidence` and/or `usage` increased (each capped at 4).
+1. THE Test_Suite SHALL include a property-based test that finds inputs producing the Unleash verdict across all valid values of risk, spend, months, and fit, then generates a variant with `evidence` and/or `usage` increased (each capped at 4).
 2. WHEN the modified input is triaged, THE Test_Suite SHALL assert that the verdict remains Unleash.
 
 ---
@@ -186,8 +186,8 @@ Pilot Morgue is a static, single-page web application by deepmoat.ai that triage
 
 #### Acceptance Criteria
 
-1. THE Test_Suite SHALL include a property-based test generating arbitrary inputs including null, undefined, negative numbers, strings where numbers are expected, and values outside defined ranges.
-2. WHEN the Triage_Engine receives junk or out-of-range input, THE Triage_Engine SHALL return a valid result or a structured error object and SHALL NOT throw an uncaught exception.
+1. THE Test_Suite SHALL include a property-based test generating arbitrary inputs including null, undefined, negative numbers, strings where numbers are expected, values outside defined ranges, Symbol values, BigInt values, objects whose getters or valueOf throw, a missing or invalid `today` argument, and a missing options argument.
+2. WHEN the Triage_Engine receives junk or out-of-range input, THE Triage_Engine SHALL return a valid normal result and SHALL NOT throw an uncaught exception and SHALL NOT return an error object.
 
 ---
 
@@ -201,8 +201,8 @@ Pilot Morgue is a static, single-page web application by deepmoat.ai that triage
 2. THE Admit_Form SHALL include a numeric input for months in pilot accepting values 0–60.
 3. THE Admit_Form SHALL include a select control for risk exposure with options: low, moderate, high.
 4. THE Admit_Form SHALL include a select control for spend vs plan with options: under, on, over.
-5. THE Admit_Form SHALL include six range or select controls for the signals `owner`, `evidence`, `usage`, `data`, `controls`, and `fit`, each accepting integer values 0–4.
-6. THE Admit_Form SHALL label each signal with its full name and score range so that users understand what each control represents.
+5. THE Admit_Form SHALL include six range sliders for the signals `owner`, `evidence`, `usage`, `data`, `controls`, and `fit`, each accepting integer values 0–4 and displaying the current score alongside a plain meaning (0 = none, 1 = weak, 2 = partial, 3 = good, 4 = strong).
+6. THE Admit_Form SHALL label each signal with its full name so that users understand what each control represents.
 
 ---
 
@@ -265,8 +265,9 @@ Pilot Morgue is a static, single-page web application by deepmoat.ai that triage
 
 #### Acceptance Criteria
 
-1. WHEN a Tombstone_Card is added to the graveyard, THE Interface_Layer SHALL animate the card rising upward into its final position.
-2. WHILE `prefers-reduced-motion` is active, THE Interface_Layer SHALL skip the entry animation and render the card in its final position immediately.
+1. WHEN Tombstone_Cards are rendered on the first page load, THE Interface_Layer SHALL animate them rising into their final positions one after another in sequence.
+2. WHEN a new Tombstone_Card is admitted to the graveyard, THE Interface_Layer SHALL animate it rising into its final position.
+3. WHILE `prefers-reduced-motion` is active, THE Interface_Layer SHALL skip the entry animation and render the card in its final position immediately.
 
 ---
 
@@ -278,23 +279,22 @@ Pilot Morgue is a static, single-page web application by deepmoat.ai that triage
 
 1. WHEN the user activates a Tombstone_Card, THE Interface_Layer SHALL open the Autopsy_Panel for that pilot.
 2. THE Autopsy_Panel SHALL display all pilot inputs: name, months, risk, spend, and all six signal scores.
-3. THE Autopsy_Panel SHALL display the full triage result: Pulse, verdict (spooky name and plain meaning), all reasons, Next_Step, and Human_Review_Flag status.
-4. THE Autopsy_Panel SHALL include an edit button that opens the Admit_Form pre-populated with the pilot's current data.
-5. THE Autopsy_Panel SHALL include a delete button to remove the pilot.
-6. WHEN the Autopsy_Panel is open and the user presses the Escape key, THE Interface_Layer SHALL close the panel.
+3. THE Autopsy_Panel SHALL display the full triage result: Pulse, verdict (spooky name and plain meaning), all reasons, Next_Step, and Human_Review_Flag status, with a labeled meter for each of the six signal scores.
+4. WHEN the Autopsy_Panel is open and the user presses the Escape key, THE Interface_Layer SHALL close the panel.
 
 ---
 
-### REQ-021: Edit and Delete Interactions
+### REQ-021: Yard Toolbar
 
-**User Story:** As a leadership team member, I want to update or remove a pilot record, so that the portfolio reflects current information.
+**User Story:** As a leadership team member, I want quick actions for managing the graveyard, so that I can populate, clear, or print the pilot portfolio in one click.
 
 #### Acceptance Criteria
 
-1. WHEN the user submits the Admit_Form in edit mode, THE Interface_Layer SHALL re-run the Triage_Engine on the updated data, replace the existing record in the localStorage_Store, and update the Tombstone_Card and Autopsy_Panel with the new result.
-2. WHEN the user activates the delete button for a pilot, THE Interface_Layer SHALL ask the user to confirm before removing the record.
-3. WHEN the user confirms deletion, THE Interface_Layer SHALL remove the record from the localStorage_Store and remove the Tombstone_Card from the graveyard.
-4. WHEN the user cancels deletion, THE Interface_Layer SHALL retain the record unchanged.
+1. THE Interface_Layer SHALL display a toolbar with exactly four buttons: "Admit a pilot", "Load samples", "Clear the yard", and "Show the brief".
+2. WHEN the user activates "Admit a pilot", THE Interface_Layer SHALL open the Admit_Form dialog.
+3. WHEN the user activates "Load samples", THE Interface_Layer SHALL add any of the six Sample_Pilot records that are not already present in the localStorage_Store, leaving user pilots untouched.
+4. WHEN the user activates "Clear the yard", THE Interface_Layer SHALL ask the user to confirm using a native dialog, and on confirmation SHALL remove every pilot record from the localStorage_Store and from the graveyard display, leaving an empty list that persists on reload.
+5. WHEN the user activates "Show the brief", THE Interface_Layer SHALL display the one-page brief on screen with a Print button; activating Print SHALL print the brief. Printing from anywhere in the app SHALL print the brief.
 
 ---
 
@@ -304,8 +304,8 @@ Pilot Morgue is a static, single-page web application by deepmoat.ai that triage
 
 #### Acceptance Criteria
 
-1. THE Interface_Layer SHALL ship with six Sample_Pilot records, one producing each verdict: Bury, Exorcise, Embalm, Séance, Resurrect, Unleash.
-2. WHEN the localStorage_Store is empty on page load, THE Interface_Layer SHALL load the six Sample_Pilot records into the store and display them.
+1. THE Interface_Layer SHALL ship with six Sample_Pilot records, one producing each verdict: Bury, Exorcise, Embalm, Séance, Resurrect, Unleash. Each sample SHALL be a fictional pilot with a short, funny, spooky name that contains no "ROI" and no real brand name (e.g., "Invoice Whisperer").
+2. WHEN the localStorage_Store key does not exist (first visit), THE Interface_Layer SHALL load the six Sample_Pilot records into the store and display them. After "Clear the yard" the store key exists with an empty list and samples SHALL NOT be reloaded on subsequent page loads.
 3. THE Interface_Layer SHALL display a visible "Sample" badge on every Tombstone_Card and Autopsy_Panel entry that represents a Sample_Pilot.
 4. THE Triage_Engine SHALL produce the expected verdict for each Sample_Pilot when triaged, confirming the sample data is consistent with the triage rules.
 
@@ -317,7 +317,7 @@ Pilot Morgue is a static, single-page web application by deepmoat.ai that triage
 
 #### Acceptance Criteria
 
-1. WHILE `@media print` is active, THE Interface_Layer SHALL render a table of all pilots showing: name, verdict (spooky name and plain meaning), Pulse, and Next_Step.
+1. WHILE `@media print` is active, THE Interface_Layer SHALL render a table of all pilots showing: Pilot (name), Verdict (spooky name and plain meaning), Pulse, Human review flag, and Next_Step. The printed output SHALL also include the current date, the disclaimer that verdicts are starting points for a human decision, and the footer sentence. The layout SHALL fit one page for up to 12 pilots at standard paper size.
 2. WHILE `@media print` is active, THE Interface_Layer SHALL hide all interactive controls, animations, and decorative UI elements.
 3. WHILE `@media print` is active, THE Interface_Layer SHALL apply print-safe typography and layout so the table fits on one page at standard paper size.
 4. WHILE `@media print` is active, THE Interface_Layer SHALL display each Sample_Pilot row with a visible "Sample" label.
