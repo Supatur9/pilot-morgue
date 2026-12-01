@@ -572,3 +572,55 @@ test('VERDICTS array is in Unleash-first, Bury-last order', () => {
   const ids = VERDICTS.map(v => v.id);
   assert.deepStrictEqual(ids, ['Unleash', 'Resurrect', 'Séance', 'Exorcise', 'Embalm', 'Bury']);
 });
+
+// ---------------------------------------------------------------------------
+// Rule 4: Unleash boundary — single-signal drops below threshold
+// ---------------------------------------------------------------------------
+
+// Base: low risk, under plan, all signals 4 → Unleash
+const unleashBase = {
+  name: 'Boundary Pilot',
+  months: 2,
+  risk: 'low',
+  spend: 'under',
+  owner: 4,
+  evidence: 4,
+  usage: 4,
+  data: 4,
+  controls: 4,
+  fit: 4,
+};
+
+test('Unleash boundary: owner=1 blocks Unleash (owner<2)', () => {
+  // Rule 4 requires owner>=2; dropping to 1 means the pilot falls through to Rule 5.
+  const r = triage({ ...unleashBase, owner: 1 });
+  assert.notStrictEqual(r.verdict, 'Unleash', `Expected not Unleash with owner=1, got ${r.verdict}`);
+});
+
+test('Unleash boundary: owner=2 keeps Unleash', () => {
+  const r = triage({ ...unleashBase, owner: 2 });
+  assert.strictEqual(r.verdict, 'Unleash', `Expected Unleash with owner=2, got ${r.verdict}`);
+});
+
+test('Unleash boundary: data=1 blocks Unleash (data<2)', () => {
+  // Rule 4 requires data>=2; dropping to 1 falls through to Rule 5.
+  const r = triage({ ...unleashBase, data: 1 });
+  assert.notStrictEqual(r.verdict, 'Unleash', `Expected not Unleash with data=1, got ${r.verdict}`);
+});
+
+test('Unleash boundary: data=2 keeps Unleash', () => {
+  const r = triage({ ...unleashBase, data: 2 });
+  assert.strictEqual(r.verdict, 'Unleash', `Expected Unleash with data=2, got ${r.verdict}`);
+});
+
+test('Unleash boundary: controls=1 blocks Unleash (controls<2)', () => {
+  // Rule 4 requires controls>=2; dropping to 1 triggers Rule 2 (risk=low, so no) then Rule 5.
+  // risk=low so Rule 2 (Exorcise) does not fire; falls to Rule 5 since evidence/usage still >=2.
+  const r = triage({ ...unleashBase, controls: 1 });
+  assert.notStrictEqual(r.verdict, 'Unleash', `Expected not Unleash with controls=1, got ${r.verdict}`);
+});
+
+test('Unleash boundary: controls=2 keeps Unleash', () => {
+  const r = triage({ ...unleashBase, controls: 2 });
+  assert.strictEqual(r.verdict, 'Unleash', `Expected Unleash with controls=2, got ${r.verdict}`);
+});

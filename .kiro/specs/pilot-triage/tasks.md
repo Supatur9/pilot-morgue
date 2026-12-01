@@ -71,21 +71,21 @@ Build Pilot Morgue as a static, single-page web application with a pure triage e
   - Confirm `npm test` passes all 7 properties
   - _Requirements: REQ-007, REQ-008, REQ-009, REQ-010, REQ-011, REQ-012, REQ-013_
 
-- [ ] 4. Implement storage module, sample pilots, and data tests
-  - [ ] 4.1 Implement `js/storage.js`
+- [x] 4. Implement storage module, sample pilots, and data tests
+  - [x] 4.1 Implement `js/storage.js`
     - `load()`: read `localStorage` key `"pilotmorgue_v1"`; return `null` when the key is absent (first visit); parse JSON; check the parsed value is an array, returning `[]` if not; drop entries missing required fields; normalize the rest; return `[]` on any parse error
     - `save(pilots)`: stringify and write to same key; swallow errors; call registered handler on failure
     - `setSaveErrorHandler(fn)`: register a callback so `storage.js` stays DOM-free
     - Wrap every `localStorage` access in `try/catch`
     - _Requirements: REQ-022, REQ-027, REQ-028_
-  - [ ] 4.2 Implement `js/samples.js`
+  - [x] 4.2 Implement `js/samples.js`
     - Hold pilot data only; do not import `engine.js` or any other module
     - Define six fictional `StoredPilot` objects with `isSample: true`, stable string IDs, and a fixed `admittedOn` date
     - Use short, funny, spooky pilot names with no "ROI" and no real brand names (e.g., "Invoice Whisperer")
     - One sample per verdict: Bury (Tombstone Transcriber), Exorcise (Phantom Compliance Bot), Embalm (Grave Budget Tracker), Séance (Specter Scheduler), Resurrect (Invoice Whisperer), Unleash (Midnight Momentum)
     - Export `getSamples()` returning all six records
     - _Requirements: REQ-022_
-  - [ ] 4.3 Write `test/data.test.js`
+  - [x] 4.3 Write `test/data.test.js`
     - Storage tests: use a fake `localStorage` including one scenario where `setItem` throws; assert `load()` returns `null` when the key is absent and `[]` when the value is not an array; assert `save()` calls the error handler when `setItem` throws
     - Sample tests: import `getSamples()` and call `triage()` on each sample's `pilot` field; assert the six samples produce the six distinct expected verdicts
     - Content tests: assert no user-facing string in generated triage output contains "ROI" or "savings"
